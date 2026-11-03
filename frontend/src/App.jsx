@@ -2,6 +2,7 @@ import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
 import { SocketProvider } from './context/SocketContext';
 import { AuthProvider } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import BrandLogo from './components/BrandLogo';
@@ -24,17 +25,20 @@ import Wallet from './pages/Wallet';
 import Marketplace from './pages/Marketplace';
 import Orders from './pages/Orders';
 import Recyclers from './pages/Recyclers';
+import Bins from './pages/Bins';
+import WasteSolutions from './pages/WasteSolutions';
+import ParticleBackground from './components/ParticleBackground';
 
 function NotFoundPage() {
   return (
     <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
-      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#E5F4E8] text-[#21834A] font-extrabold text-2xl">
+      <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[#E5F4E8] dark:bg-[#122A1E] text-[#21834A] dark:text-[#38D37E] font-extrabold text-2xl">
         404
       </div>
-      <h1 className="text-2xl sm:text-3xl font-bold text-[#26372B]">
+      <h1 className="text-2xl sm:text-3xl font-bold text-[#26372B] dark:text-[#F3F6FA]">
         Page not found
       </h1>
-      <p className="text-sm sm:text-base text-[#526356]">
+      <p className="text-sm sm:text-base text-[#526356] dark:text-slate-300">
         We couldn’t find the page you were looking for. Use the button below to return home.
       </p>
       <div className="pt-2">
@@ -51,140 +55,153 @@ function NotFoundPage() {
 
 export default function App() {
   return (
-    <SocketProvider>
-      <AuthProvider>
-        <Router>
-          <div className="min-h-screen flex flex-col bg-[#F8FAF8] text-[#26372B]">
-            {/* Accessible Skip Link */}
-            <a
-              href="#main-content"
-              className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#21834A] focus:text-white focus:font-semibold"
-            >
-              Skip to main content
-            </a>
+    <ThemeProvider>
+      <SocketProvider>
+        <AuthProvider>
+          <Router>
+            <div className="min-h-screen flex flex-col bg-[#F8FAF8] dark:bg-[#070D1B] text-[#26372B] dark:text-[#F8FAFC] transition-colors duration-150 relative">
+              {/* Ambient Particle & Stars Background Layer */}
+              <ParticleBackground />
 
-            <Navbar />
+              {/* Accessible Skip Link */}
+              <a
+                href="#main-content"
+                className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[100] focus:px-4 focus:py-2 focus:rounded-xl focus:bg-[#21834A] focus:text-white focus:font-semibold"
+              >
+                Skip to main content
+              </a>
 
-            <main id="main-content" className="flex-1">
-              <Routes>
-                {/* Public Routes */}
-                <Route path="/" element={<Home />} />
-                <Route path="/login" element={<Login />} />
-                <Route path="/register" element={<Register />} />
-                <Route path="/forgot-password" element={<ForgotPassword />} />
+              <Navbar />
 
-                {/* Role-Specific Dashboards */}
-                <Route
-                  path="/citizen"
-                  element={
-                    <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'SUPER_ADMIN']}>
-                      <CitizenDashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/driver"
-                  element={
-                    <ProtectedRoute allowedRoles={['DRIVER', 'SUPER_ADMIN']}>
-                      <DriverDashboard />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/admin"
-                  element={
-                    <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
-                      <AdminHub />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/super-admin"
-                  element={
-                    <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
-                      <SuperAdminDashboard />
-                    </ProtectedRoute>
-                  }
-                />
+              <main id="main-content" className="flex-1 relative z-10">
+                <Routes>
+                  {/* Public Routes */}
+                  <Route path="/" element={<Home />} />
+                  <Route path="/login" element={<Login />} />
+                  <Route path="/register" element={<Register />} />
+                  <Route path="/forgot-password" element={<ForgotPassword />} />
 
-                {/* Core Feature Modules */}
-                <Route path="/scan" element={<Scan />} />
-                <Route path="/exchange" element={<Exchange />} />
-                <Route path="/compost" element={<Compost />} />
-                <Route path="/collection" element={<Collection />} />
-                <Route path="/reports" element={<Reports />} />
-                <Route path="/smart-bins" element={<SmartBins />} />
-                <Route path="/marketplace" element={<Marketplace />} />
-                <Route path="/recyclers" element={<Recyclers />} />
+                  {/* Role-Specific Dashboards */}
+                  <Route
+                    path="/citizen"
+                    element={
+                      <ProtectedRoute allowedRoles={['CITIZEN', 'ADMIN', 'SUPER_ADMIN']}>
+                        <CitizenDashboard />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/driver"
+                    element={
+                      <ProtectedRoute allowedRoles={['DRIVER', 'SUPER_ADMIN']}>
+                        <DriverDashboard />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/admin"
+                    element={
+                      <ProtectedRoute allowedRoles={['ADMIN', 'SUPER_ADMIN']}>
+                        <AdminHub />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/super-admin"
+                    element={
+                      <ProtectedRoute allowedRoles={['SUPER_ADMIN']}>
+                        <SuperAdminDashboard />
+                      </ProtectedRoute>
+                    }
+                  />
 
-                {/* Authenticated Citizen / User Profile, Wallet & Orders */}
-                <Route
-                  path="/wallet"
-                  element={
-                    <ProtectedRoute>
-                      <Wallet />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/orders"
-                  element={
-                    <ProtectedRoute>
-                      <Orders />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route
-                  path="/profile"
-                  element={
-                    <ProtectedRoute>
-                      <Profile />
-                    </ProtectedRoute>
-                  }
-                />
+                  {/* Core Feature Modules */}
+                  <Route path="/scan" element={<Scan />} />
+                  <Route path="/bins" element={<Bins />} />
+                  <Route path="/solutions" element={<WasteSolutions />} />
+                  <Route path="/exchange" element={<Exchange />} />
+                  <Route path="/compost" element={<Compost />} />
+                  <Route path="/collection" element={<Collection />} />
+                  <Route path="/reports" element={<Reports />} />
+                  <Route path="/smart-bins" element={<SmartBins />} />
+                  <Route path="/marketplace" element={<Marketplace />} />
+                  <Route path="/recyclers" element={<Recyclers />} />
 
-                {/* Fallback 404 Route */}
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </main>
+                  {/* Authenticated Citizen / User Profile, Wallet & Orders */}
+                  <Route
+                    path="/wallet"
+                    element={
+                      <ProtectedRoute>
+                        <Wallet />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/orders"
+                    element={
+                      <ProtectedRoute>
+                        <Orders />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <Profile />
+                      </ProtectedRoute>
+                    }
+                  />
 
-            {/* Global Footer */}
-            <footer className="bg-white border-t border-[#DCE6DF] py-10 mt-16">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <BrandLogo showTagline={true} size="sm" />
+                  {/* Fallback 404 Route */}
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </main>
 
-                <nav
-                  aria-label="Footer Navigation"
-                  className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#526356]"
-                >
-                  <Link to="/scan" className="hover:text-[#21834A] transition-colors">
-                    Scan Waste
-                  </Link>
-                  <Link to="/collection" className="hover:text-[#21834A] transition-colors">
-                    Request a Pickup
-                  </Link>
-                  <Link to="/reports" className="hover:text-[#21834A] transition-colors">
-                    Report Dumping
-                  </Link>
-                  <Link to="/exchange" className="hover:text-[#21834A] transition-colors">
-                    Reuse & Share
-                  </Link>
-                  <Link to="/recyclers" className="hover:text-[#21834A] transition-colors">
-                    Recycling Centres
-                  </Link>
-                  <Link to="/marketplace" className="hover:text-[#21834A] transition-colors">
-                    My Rewards
-                  </Link>
-                </nav>
+              {/* Global Footer */}
+              <footer className="bg-white/90 dark:bg-[#070D1B]/90 backdrop-blur-md border-t border-[#DCE6DF] dark:border-[#1E2C48] py-10 mt-16 transition-colors duration-150 relative z-10">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+                  <BrandLogo showTagline={true} size="sm" />
 
-                <p className="text-xs text-[#526356]">
-                  © {new Date().getFullYear()} <strong>Clear Waste</strong>. Smarter waste. Cleaner communities.
-                </p>
-              </div>
-            </footer>
-          </div>
-        </Router>
-      </AuthProvider>
-    </SocketProvider>
+                  <nav
+                    aria-label="Footer Navigation"
+                    className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-[#526356] dark:text-slate-400"
+                  >
+                    <Link to="/scan" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      AI Scan
+                    </Link>
+                    <Link to="/bins" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Dustbin Guide
+                    </Link>
+                    <Link to="/collection" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Track Waste Bus
+                    </Link>
+                    <Link to="/solutions" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Waste Solutions
+                    </Link>
+                    <Link to="/reports" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Report Dumping
+                    </Link>
+                    <Link to="/exchange" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Reuse & Share
+                    </Link>
+                    <Link to="/recyclers" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Recycling Centres
+                    </Link>
+                    <Link to="/marketplace" className="hover:text-[#21834A] dark:hover:text-[#38D37E] transition-colors">
+                      Rewards
+                    </Link>
+                  </nav>
+
+                  <p className="text-xs text-[#526356] dark:text-slate-400">
+                    &copy; {new Date().getFullYear()} <strong className="text-[#26372B] dark:text-slate-200">Clear Waste</strong>. Smarter waste. Cleaner communities.
+                  </p>
+                </div>
+              </footer>
+            </div>
+          </Router>
+        </AuthProvider>
+      </SocketProvider>
+    </ThemeProvider>
   );
 }

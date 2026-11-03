@@ -9,6 +9,11 @@
     scroll-behavior: smooth;
   }
 
+  html.dark {
+    color: #F8FAFC;
+    background-color: #070D1B;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     background-color: #F8FAF8;
@@ -17,9 +22,14 @@
     overflow-x: hidden;
   }
 
+  html.dark body {
+    background-color: #070D1B;
+    color: #F8FAFC;
+  }
+
   /* Accessible keyboard focus indicator */
   :focus-visible {
-    outline: 2px solid #21834A;
+    outline: 2px solid #22C55E;
     outline-offset: 2px;
   }
 }
@@ -44,12 +54,81 @@
 ::-webkit-scrollbar-track {
   background: #F8FAF8;
 }
+html.dark ::-webkit-scrollbar-track {
+  background: #070D1B;
+}
 ::-webkit-scrollbar-thumb {
   background: #C5D4C9;
   border-radius: 9999px;
 }
+html.dark ::-webkit-scrollbar-thumb {
+  background: #1E2C48;
+}
 ::-webkit-scrollbar-thumb:hover {
   background: #94AC9B;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #334155;
+}
+
+/* NeuroSleep-style Glowing Luminous Card Borders */
+.card-glow-green {
+  @apply border border-emerald-500/30 dark:border-emerald-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(34,197,94,0.3)] transition-all duration-300 hover:border-emerald-400 hover:shadow-[0_0_28px_-2px_rgba(34,197,94,0.45)];
+}
+.card-glow-cyan {
+  @apply border border-cyan-500/30 dark:border-cyan-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(6,182,212,0.3)] transition-all duration-300 hover:border-cyan-400 hover:shadow-[0_0_28px_-2px_rgba(6,182,212,0.45)];
+}
+.card-glow-blue {
+  @apply border border-blue-500/30 dark:border-blue-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(59,130,246,0.3)] transition-all duration-300 hover:border-blue-400 hover:shadow-[0_0_28px_-2px_rgba(59,130,246,0.45)];
+}
+.card-glow-amber {
+  @apply border border-amber-500/30 dark:border-amber-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(245,158,11,0.3)] transition-all duration-300 hover:border-amber-400 hover:shadow-[0_0_28px_-2px_rgba(245,158,11,0.45)];
+}
+.card-glow-rose {
+  @apply border border-rose-500/30 dark:border-rose-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(244,63,94,0.3)] transition-all duration-300 hover:border-rose-400 hover:shadow-[0_0_28px_-2px_rgba(244,63,94,0.45)];
+}
+.card-glow-purple {
+  @apply border border-purple-500/30 dark:border-purple-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(168,85,247,0.3)] transition-all duration-300 hover:border-purple-400 hover:shadow-[0_0_28px_-2px_rgba(168,85,247,0.45)];
+}
+
+/* Global Dark Theme NeuroSleep Palette Overrides */
+html.dark .bg-white {
+  background-color: #101B30;
+}
+html.dark .border-\[\#DCE6DF\] {
+  border-color: #1E2C48;
+}
+html.dark .border-slate-200,
+html.dark .border-gray-200 {
+  border-color: #1E2C48;
+}
+html.dark .bg-\[\#F8FAF8\],
+html.dark .bg-\[\#F2F7F3\],
+html.dark .bg-slate-50,
+html.dark .bg-gray-50 {
+  background-color: #14223A;
+}
+html.dark .text-\[\#26372B\],
+html.dark .text-slate-900,
+html.dark .text-gray-900 {
+  color: #F8FAFC;
+}
+html.dark .text-\[\#526356\],
+html.dark .text-slate-600,
+html.dark .text-slate-500,
+html.dark .text-gray-500 {
+  color: #A8B5C8;
+}
+html.dark input:not([type="checkbox"]):not([type="radio"]),
+html.dark select,
+html.dark textarea {
+  background-color: #14223A;
+  color: #F8FAFC;
+  border-color: #1E2C48;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748B;
 }
 
 /* Leaflet Map responsiveness */

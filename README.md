@@ -6,46 +6,49 @@
 > **Candidate:** Mohd Faisal Wani (Enrolment No: `NDU202500069`)  
 > **Evaluation Context:** Major Project Viva & Dissertation Defense
 
-[![Backend Tests](https://img.shields.io/badge/backend%20tests-124%2F124%20passing-brightgreen.svg)]()
+[![Backend Tests](https://img.shields.io/badge/backend%20tests-125%2F125%20passing-brightgreen.svg)]()
 [![Test Suites](https://img.shields.io/badge/test%20suites-15%2F15%20passed-success.svg)]()
 [![Node.js](https://img.shields.io/badge/Node.js-v18%2B-blue.svg)]()
 [![React](https://img.shields.io/badge/React-18.3-cyan.svg)]()
-[![PyTorch](https://img.shields.io/badge/PyTorch-MobileNetV3-orange.svg)]()
-[![ESP32](https://img.shields.io/badge/ESP32-FreeRTOS%20C%2B%2B-red.svg)]()
+[![PyTorch](https://img.shields.io/badge/PyTorch-MobileNetV3--Small-orange.svg)]()
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688.svg)]()
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)]()
 
 ---
 
 ## Table of Contents
 1. [Executive Summary & Core Philosophy](#1-executive-summary--core-philosophy)
-2. [What the System Does](#2-what-the-system-does)
-   - [Citizen Portal](#21-citizen-portal)
-   - [Municipal Admin Operations Hub](#22-municipal-admin-operations-hub-11-production-modules)
-   - [Driver Logistics & Navigation Panel](#23-driver-logistics--navigation-panel)
-   - [Super Admin Security & Governance Console](#24-super-admin-security--governance-console)
-3. [Technology Stack](#3-technology-stack)
-4. [Monorepo Architecture & Directory Layout](#4-monorepo-architecture--directory-layout)
-5. [Prerequisites & System Requirements](#5-prerequisites--system-requirements)
-6. [Step-by-Step Setup Guide (From Scratch)](#6-step-by-step-setup-guide-from-scratch)
+2. [What the System Does & User Roles](#2-what-the-system-does--user-roles)
+   - [2.1 Citizen Portal](#21-citizen-portal)
+   - [2.2 Municipal Admin Operations Hub](#22-municipal-admin-operations-hub-11-production-modules)
+   - [2.3 Driver Logistics & Navigation Panel](#23-driver-logistics--navigation-panel)
+   - [2.4 Super Admin Security & Governance Console](#24-super-admin-security--governance-console)
+3. [NeuroSleep Dark UI & Visual Design System](#3-neurosleep-dark-ui--visual-design-system)
+4. [Technology Stack](#4-technology-stack)
+5. [Monorepo Architecture & Directory Layout](#5-monorepo-architecture--directory-layout)
+6. [Prerequisites & System Requirements](#6-prerequisites--system-requirements)
+7. [Step-by-Step Setup Guide (From Scratch)](#7-step-by-step-setup-guide-from-scratch)
    - [Step 1: Clone & Directory Navigation](#step-1-clone--directory-navigation)
    - [Step 2: Environment Configuration](#step-2-environment-configuration)
    - [Step 3: Dependency Installation](#step-3-dependency-installation)
-   - [Step 4: Database Seeding](#step-4-database-seeding)
-   - [Step 5: Running the System](#step-5-running-the-system)
-   - [Step 6: (Optional) Running the AI Classification Microservice](#step-6-optional-running-the-ai-classification-microservice)
-   - [Step 7: (Optional) Running the Virtual IoT Fleet Simulator](#step-7-optional-running-the-virtual-iot-fleet-simulator)
-   - [Step 8: (Alternative) Running via Docker Compose](#step-8-alternative-running-via-docker-compose)
-7. [Authentication, Security & Role-Based Access Control (RBAC)](#7-authentication-security--role-based-access-control-rbac)
+   - [Step 4: AI Virtual Environment Setup](#step-4-ai-virtual-environment-setup)
+   - [Step 5: One-Command Startup (Frontend + Backend + AI)](#step-5-one-command-startup-frontend--backend--ai)
+   - [Step 6: Individual Service Commands](#step-6-individual-service-commands)
+   - [Step 7: Database Management & Clean State](#step-7-database-management--clean-state)
+8. [Authentication, Security & Role-Based Access Control (RBAC)](#8-authentication-security--role-based-access-control-rbac)
    - [Public Citizen Registration Flow](#public-citizen-registration-flow)
    - [Staff & Privileged Login (Driver, Admin, Super Admin)](#staff--privileged-login-driver-admin-super-admin)
-   - [Local Development Seeded Accounts](#local-development-seeded-accounts)
-8. [AI Microservice (MobileNetV3 & Independent Deployment)](#8-ai-microservice-mobilenetv3--independent-deployment)
-9. [IoT Hardware & Embedded Firmware](#9-iot-hardware--embedded-firmware)
-10. [Scientific Formulas & Mathematical Formulations](#10-scientific-formulas--mathematical-formulations)
-11. [REST API & Real-Time WebSocket Catalog](#11-rest-api--real-time-websocket-catalog)
-12. [Automated Verification & Test Suites](#12-automated-verification--test-suites)
-13. [Troubleshooting & Frequently Asked Questions (FAQ)](#13-troubleshooting--frequently-asked-questions-faq)
-14. [Academic Dissertation References](#14-academic-dissertation-references)
+   - [Preserved Root Super Admin Account](#preserved-root-super-admin-account)
+9. [AI Microservice (MobileNetV3 & Independent Deployment)](#9-ai-microservice-mobilenetv3--independent-deployment)
+   - [9.1 Architecture & Taxonomy](#91-architecture--taxonomy)
+   - [9.2 API Endpoints](#92-api-endpoints)
+   - [9.3 Independent Cloud Deployment](#93-independent-cloud-deployment)
+10. [IoT Hardware & Embedded Firmware](#10-iot-hardware--embedded-firmware)
+11. [Scientific Formulas & Mathematical Formulations](#11-scientific-formulas--mathematical-formulations)
+12. [REST API & Real-Time WebSocket Catalog](#12-rest-api--real-time-websocket-catalog)
+13. [Automated Verification & Test Suites](#13-automated-verification--test-suites)
+14. [Troubleshooting & Frequently Asked Questions (FAQ)](#14-troubleshooting--frequently-asked-questions-faq)
+15. [Academic Dissertation References](#15-academic-dissertation-references)
 
 ---
 
@@ -57,21 +60,20 @@
 $$\text{Generate Less} \longrightarrow \text{Reuse} \longrightarrow \text{Compost / Recover} \longrightarrow \text{Recycle} \longrightarrow \text{Collect} \longrightarrow \text{Process} \longrightarrow \text{Dispose Only What Remains}$$
 
 Traditional municipal solid waste (MSW) approaches rely on static, blind collection schedules, causing overflowing dumpsters, high fuel consumption, and illegal open dumping along sensitive water bodies (e.g., Dal Lake, Jhelum River). **Clear Waste** solves this through a multi-tiered architecture combining:
-1. **IoT Smart Dustbins:** ESP32 nodes with ultrasonic fill telemetry and load-cell weight estimation.
-2. **Deep Learning Vision:** MobileNetV3 CNN for real-time household waste stream classification.
-3. **Vehicle Routing Problem (VRP):** Dynamic, capacity-constrained route optimization using Google OR-Tools.
-4. **Decentralized Resource Recovery:** Community composting carbon-to-nitrogen ($C:N$) balancing, peer-to-peer (P2P) reusable item swapping, and certified scrap depot directory.
-5. **Traceable Eco-Credits Economy:** Auditable double-entry reward points redeemable for physical composting equipment, segregation bins, and reusable bags.
+1. **Source Reduction & Home Composting:** Guidance and $C:N$ calculation to divert household organic waste at the point of origin.
+2. **Deep Learning Vision:** Transfer-learned PyTorch MobileNetV3-Small CNN for instant 9-class waste classification.
+3. **IoT Smart Dustbins:** ESP32 telemetry with ultrasonic fill sensors ($N=5$ median filter) and load-cell weight estimation.
+4. **Dynamic Fleet Logistics:** Turn-by-turn collection manifests with automatic 500m citizen proximity alerts.
+5. **Decentralized Resource Recovery:** Community composting, peer-to-peer (P2P) reusable item exchange, and verified scrap recycler GIS locator.
+6. **Double-Entry Eco-Credits Economy:** Transparent reward points redeemable for physical composting gear, dual-segregation bins, and jute bags.
 
 ---
 
-## 2. What the System Does
-
-The platform is structured into four distinct, role-segregated portals:
+## 2. What the System Does & User Roles
 
 ```
                             ┌─────────────────────────────────────────┐
-                            │             Clear Waste Grid            │
+                            │            Clear Waste Grid             │
                             └────────────────────┬────────────────────┘
                                                  │
          ┌───────────────────┬───────────────────┼───────────────────┬───────────────────┐
@@ -80,15 +82,15 @@ The platform is structured into four distinct, role-segregated portals:
 • AI Waste Scanner   • Route Navigation  • 11 Admin Tabs    • Root Governance   • Ultrasonic (N=5)
 • Compost Assistant  • Stop Manifest     • VRP Dispatch     • User Escalation   • HX711 Load Cell
 • P2P Exchange       • Live GPS Tracking • Smart-Bin Health • Audit Logs        • HTTP / Socket.io
-• Collection Radar   • Proximity Alerts  • Waste Analytics  • System Bootstrap  • 20 Srinagar Bins
+• Collection Radar   • Proximity Alerts  • Waste Analytics  • System Bootstrap  • Live Telemetry
 • Dumping Grievance  • Pickup Logging    • Marketplace/Orders                   • Hardware Alerts
 • Eco-Credits Wallet                     • Scrap Recyclers
-• Rewards Shop                           • Reward Multipliers
+• Rewards Shop                           • Dynamic Multipliers
 ```
 
 ### 2.1 Citizen Portal
-* **AI Waste Classifier:** Citizens capture or upload a waste photo. The system uses a transfer-learned MobileNetV3 CNN model to classify the waste into 9 categories (Organic, Plastic, Paper, Metal, Glass, E-Waste, Biomedical, Hazardous, Residual), providing disposal recommendations and awarding Eco-Credits (`+10 EC`).
-* **Scientific Composting Assistant:** Real-time $C:N$ ratio calculator. Citizens log organic waste inputs (kitchen scraps, dry leaves), receive balance recommendations (aiming for the optimal $25:1$ to $30:1$ ratio), track fermentation stages, and earn verification credits (`+20 EC`).
+* **AI Waste Classifier:** Citizens take a photo or enter waste details. The system uses a fine-tuned MobileNetV3-Small CNN model to classify the waste into 9 categories, provide practical home recycling/composting guidance, and award Eco-Credits (`+10 EC`).
+* **Scientific Composting Assistant:** Real-time $C:N$ ratio calculator. Citizens log organic waste inputs (kitchen peels, dry leaves), receive balance recommendations (aiming for the optimal $25:1$ to $30:1$ ratio), track fermentation stages, and earn verification credits (`+20 EC`).
 * **P2P Resource Exchange:** A hyper-local marketplace where citizens list clean reusable items (cardboard boxes, glass jars, wooden pallets, excess compost) for neighbours to claim, preventing landfill entry (`+25 EC`).
 * **Doorstep Collection Radar:** Real-time schedule calendar and on-demand special pickup booking (e.g., bulk garden pruning, e-waste). When a municipal truck enters within a **500-meter radius**, the citizen receives a live audio-visual proximity notification.
 * **Geotagged Dumping Grievance Reporting:** Citizens report open illegal dumps with camera capture, automatic GPS geotagging, and ward mapping. When municipal squads resolve the site, the citizen receives verification credits (`+50 EC`).
@@ -117,41 +119,80 @@ The platform is structured into four distinct, role-segregated portals:
 
 ### 2.4 Super Admin Security & Governance Console
 * **Root Access Governance:** Manage administrative staff accounts, inspect system-wide audit trails (`AuditLog`), view privileged actions, and manage user tier elevation.
-* **Bootstrap Reconciliation:** Securely reconciles the initial Super Admin account defined in `.env` without compromising public citizen registration endpoints.
+* **Preserved Root Account:** The root Super Admin (`faysalwani9086@gmail.com`) is protected from deletion or demotion, retaining absolute governance over system settings and audit logging.
 
 ---
 
-## 3. Technology Stack
+## 3. NeuroSleep Dark UI & Visual Design System
+
+The Clear Waste user interface features a custom dark design system inspired by modern AI telemetry dashboards (NeuroSleep AI aesthetic):
+
+### 3.1 Design Palette
+| Token | Hex Value | Role |
+|---|---|---|
+| **Base Background** | `#070D1B` | Deep midnight canvas background |
+| **Secondary Background** | `#0B1426` | Deep navy section headers and elevated regions |
+| **Card Surface** | `#101B30` | Main interactive surface for cards, modals, and tables |
+| **Elevated Surface** | `#14223A` | Raised inputs, badges, and active state highlights |
+| **Border Neutral** | `#1E2C48` | Subtle border separators |
+| **Primary Text** | `#F8FAFC` | Bright high-contrast white text |
+| **Muted Text** | `#A8B5C8` | Readable slate description and label text |
+
+### 3.2 Luminous Action Accent Borders
+* **Emerald Green (`#22C55E`):** Home composting, source reduction, zero-landfill solutions (`card-glow-green`).
+* **Cyan (`#06B6D4`):** AI dual-mode scanner, camera vision, machine learning telemetry (`shadow-glow-cyan`).
+* **Blue (`#3B82F6`):** Live vehicle GPS tracking, smart IoT bins, route logistics (`card-glow-blue`).
+* **Purple (`#A855F7`):** Eco-Credits wallet, community rewards store, badges (`card-glow-purple`).
+* **Amber (`#F59E0B`):** Urgent collection warnings, bins reaching capacity ($\ge 80\%$) (`card-glow-amber`).
+* **Rose (`#F43F5E`):** Illegal dumping reports, hazardous waste, destructive actions (`card-glow-rose`).
+
+### 3.3 Ambient Particle System
+A lightweight HTML5 Canvas component (`frontend/src/components/ParticleBackground.jsx`) renders subtle starry particles drifting in the background:
+* **Zero Performance Overhead:** 50 micro-specks rendered using `requestAnimationFrame`.
+* **Resource Friendly:** Pauses automatically when the browser tab is hidden (`document.hidden`).
+* **Accessibility:** Respects the user's operating system `prefers-reduced-motion` setting.
+* **Non-Interfering:** Purely decorative layer with `pointer-events: none` and `z-index: 0`.
+
+---
+
+## 4. Technology Stack
 
 | Layer | Technologies & Libraries | Purpose |
 |---|---|---|
-| **Frontend UI/UX** | React 18, Vite, Tailwind CSS, Lucide React, Canvas Confetti | Responsive Single Page Application (SPA), role-tailored dashboards |
+| **Frontend UI/UX** | React 18, Vite 6, Tailwind CSS, Lucide React, HTML5 Canvas | Responsive Single Page Application (SPA), role-tailored dashboards |
 | **Interactive GIS Maps** | Leaflet, React-Leaflet, OpenStreetMap Tile API | Ward bin maps, vehicle GPS telemetry, recycler depot locator |
 | **Data Visualization** | Recharts | Municipal waste diversion curves, tier progress, and sensor trends |
-| **Backend API Gateway** | Node.js, Express.js (REST API) | Central business logic, controllers, security middleware |
+| **Backend API Gateway** | Node.js 18+, Express.js (REST API) | Central business logic, controllers, security middleware |
 | **Real-time Bus** | Socket.io (WebSocket Engine) | Live bin fill telemetry, vehicle proximity alerts, notification center |
 | **Database & ODM** | MongoDB Atlas / Local MongoDB, Mongoose 8 | Document store, geospatial `2dsphere` indexes, atomic `$inc` updates |
 | **Authentication & RBAC** | JWT (JSON Web Tokens), bcryptjs, Nodemailer (Google SMTP) | Role-Based Access Control, real 6-digit email OTPs, password hashing |
-| **AI Vision Microservice** | Python 3.10+, FastAPI, PyTorch, Torchvision, PIL | Transfer-learned MobileNetV3 9-class waste classifier, softmax calibration |
+| **AI Vision Microservice** | Python 3.10-3.13, FastAPI, PyTorch, Torchvision, PIL | Transfer-learned MobileNetV3-Small 9-class waste classifier |
 | **Operations Research** | Google OR-Tools (Python) | Capacitated Vehicle Routing Problem (CVRP) route optimization |
 | **Embedded IoT Firmware** | ESP32, FreeRTOS C++, Arduino Core | Sensor polling, median filter ($N=5$), HTTP JSON payloads |
 | **Sensors & Circuitry** | HC-SR04 (Ultrasonic), HX711 + Strain Gauge Load Cell | Non-contact depth measurement, bin tare/gross weight calculation |
-| **Testing & Quality** | Jest, Supertest, mongodb-memory-server | 15 automated test suites, 124 passing unit/integration tests |
-| **Containerization** | Docker, Docker Compose | Multi-container microservice orchestration |
+| **Testing & Quality** | Jest, Supertest, mongodb-memory-server | 15 automated test suites, 125 passing unit/integration tests |
+| **Orchestration** | Concurrently, Node Process Wrappers | One-command synchronized execution (`npm run dev`) |
 
 ---
 
-## 4. Monorepo Architecture & Directory Layout
+## 5. Monorepo Architecture & Directory Layout
 
 ```
 Waste management/
-├── package.json                    # Monorepo root scripts (dev, install:all, test)
-├── docker-compose.yml              # Complete 4-service container stack
-├── README.md                       # This comprehensive documentation
+├── package.json                    # Root scripts (npm run dev, test, clean:db, build)
+├── .env.example                    # Root environment configuration template
+├── .env                            # Root environment file (git-ignored)
+├── README.md                       # Comprehensive system documentation
+├── docker-compose.yml              # Complete multi-service container definition
+│
+├── scripts/                        # Production orchestration & maintenance scripts
+│   ├── start_ai_service.js         # Auto-detects Python venv & starts FastAPI on port 8000
+│   ├── test_ai_service.js          # Health verification probe for the AI microservice
+│   └── clean_demo_data.js          # Cleans demo data while preserving root Super Admin
 │
 ├── backend/                        # Node.js + Express + Socket.io Server
 │   ├── package.json
-│   ├── .env.example                # Environment configuration template
+│   ├── .env.example                # Backend environment template
 │   ├── .env                        # Local active environment (not checked into git)
 │   ├── src/
 │   │   ├── server.js               # Express app, HTTP server, Socket.io bootstrap
@@ -160,69 +201,63 @@ Waste management/
 │   │   ├── models/                 # Mongoose schemas (User, SmartBin, Order, Product, etc.)
 │   │   ├── controllers/            # Business logic for auth, marketplace, credits, IoT, etc.
 │   │   ├── routes/                 # REST endpoint routers (/auth, /marketplace, /iot, etc.)
-│   │   ├── seeds/seedDatabase.js   # Production database seeder for Srinagar wards & accounts
+│   │   ├── seeds/seedDatabase.js   # Database seeder for Srinagar wards & accounts
 │   │   └── utils/                  # VRP solver, OTP generator, email sender, audit logger
-│   └── tests/                      # 15 Jest automated test suites (124 tests)
+│   └── tests/                      # 15 Jest automated test suites (125 tests)
 │
 ├── frontend/                       # React 18 + Vite SPA
 │   ├── package.json
 │   ├── vite.config.js
-│   ├── tailwind.config.js
+│   ├── tailwind.config.js          # Custom theme tokens & glowing shadow classes
 │   └── src/
-│       ├── App.jsx                 # Route definitions & ProtectedRoute boundaries
-│       ├── context/                # AuthContext, SocketContext
+│       ├── App.jsx                 # Route definitions, ProtectedRoute & ParticleBackground
+│       ├── context/                # AuthContext, SocketContext, ThemeContext
 │       ├── services/api.js         # Axios HTTP client with JWT interceptors
-│       ├── components/             # Reusable UI components & NotificationCenter
+│       ├── components/             # Reusable UI components & ParticleBackground
 │       │   └── admin/              # 11 Modular AdminHub feature tabs
-│       └── pages/                  # CitizenDashboard, AdminHub, DriverDashboard,
-│                                   # Marketplace, Wallet, Orders, Recyclers, etc.
+│       └── pages/                  # Home, Scan, Bins, WasteSolutions, CitizenDashboard,
+│                                   # DriverDashboard, AdminHub, SuperAdminDashboard, etc.
 │
 ├── ai-service/                     # Python FastAPI Deep Learning Microservice
 │   ├── Dockerfile                  # Container definition with healthcheck & caching
 │   ├── .dockerignore               # Production image exclusions (datasets, caches)
-│   ├── requirements.txt            # Python dependencies (FastAPI, PyTorch, torchvision, OR-Tools, pytest)
-│   ├── train_9class.py             # MobileNetV3 transfer learning training pipeline (9 classes)
+│   ├── requirements.txt            # Python dependencies (FastAPI, PyTorch, torchvision)
+│   ├── train_9class.py             # MobileNetV3 transfer learning training pipeline
 │   ├── evaluate_model.py           # Evaluation script generating confusion matrix & metrics
 │   ├── src/
-│   │   ├── main.py                 # FastAPI application endpoints (/health, /model-info, /classify, /version)
-│   │   └── classifier.py           # PyTorch MobileNetV3 inference engine with confidence thresholding
-│   ├── tests/
-│   │   ├── test_inference.py       # Pytest unit tests for classification & validation
-│   │   └── verify_standalone.py    # Zero-dependency standalone test suite
-│   ├── models/
-│   │   └── waste_model.pt          # Production PyTorch model artifact (MobileNetV3-Small, 6.24 MB)
-│   └── README.md                   # Dedicated independent AI microservice documentation
+│   │   ├── main.py                 # FastAPI application endpoints (/health, /classify, etc.)
+│   │   └── classifier.py           # PyTorch MobileNetV3 inference engine
+│   └── models/
+│       └── waste_model.pt          # Production PyTorch model artifact (6.24 MB)
 │
 ├── iot/                            # Physical Embedded Systems & Virtual Simulator
-│   ├── firmware/                   # ESP32 C++ Production Firmware
-│   │   ├── src/main.cpp            # FreeRTOS tasks, HC-SR04 median filter, HTTP client
-│   │   └── schematic/              # Circuit diagram & voltage divider specifications
+│   ├── firmware/                   # ESP32 C++ Production Firmware (HC-SR04 + HX711)
 │   └── simulator/
-│       └── fleet_simulator.js      # Virtual fleet generator (20 Srinagar bins, live telemetry)
+│       └── fleet_simulator.js      # Virtual fleet generator (live telemetry simulator)
 │
-└── docs/                           # Academic viva defense guides, benchmark reports
+└── backups/                        # Database backup snapshots
 ```
 
 ---
 
-## 5. Prerequisites & System Requirements
+## 6. Prerequisites & System Requirements
 
 Before beginning installation, ensure your host environment meets the following specifications:
 
 | Requirement | Minimum Version | Recommended | Notes |
 |---|---|---|---|
-| **Operating System** | Windows 10/11, macOS 12+, Ubuntu 20.04+ | Windows 11 / Ubuntu 22.04 LTS | Tested extensively on Windows PowerShell |
+| **Operating System** | Windows 10/11, macOS 12+, Ubuntu 20.04+ | Windows 11 / Ubuntu 22.04 LTS | Tested on Windows PowerShell |
 | **Node.js** | v18.0.0 LTS | v20 LTS or v22 LTS | Verified on v24.19.0 |
 | **npm** | v9.0.0 | v10+ | Bundled with Node.js |
-| **Python** | 3.10 | 3.11 or 3.12 | Required for `ai-service` |
-| **MongoDB** | Optional | MongoDB Atlas or Local v7.0 | *Zero-config fallback: system automatically starts an in-memory database if no URI is provided* |
+| **Python** | 3.10 | 3.11, 3.12, or 3.13 | Required for `ai-service` |
+| **MongoDB** | Optional | MongoDB Atlas or Local v7.0 | *System includes zero-config in-memory fallback* |
 | **Git** | 2.30+ | Latest | For repository cloning |
 
 ---
 
-## 6. Step-by-Step Setup Guide (From Scratch)
+## 7. Step-by-Step Setup Guide (From Scratch)
 
-Follow these exact steps to get the entire platform up and running on your local machine:
+Follow these exact steps to set up and run the entire platform:
 
 ### Step 1: Clone & Directory Navigation
 Open your terminal (PowerShell, Command Prompt, or Bash) and navigate to your workspace:
@@ -235,14 +270,18 @@ cd "Waste-management"
 
 ### Step 2: Environment Configuration
 
-Navigate to the `backend/` directory and configure your `.env` file:
+Create your active `.env` file from the provided template:
 ```bash
-cd backend
-cp .env.example .env
-```
-*(On Windows PowerShell, use: `copy .env.example .env`)*
+# Windows PowerShell
+copy .env.example .env
+copy backend\.env.example backend\.env
 
-Open `backend/.env` in your text editor. The default configuration is ready for immediate local execution:
+# Linux / macOS
+cp .env.example .env
+cp backend/.env.example backend/.env
+```
+
+Open `backend/.env` in your text editor. Key configuration values include:
 
 ```ini
 # Server Configuration
@@ -251,11 +290,11 @@ NODE_ENV=development
 CLIENT_URL=http://localhost:5173
 
 # Database Connection
-# Option A: Local MongoDB
-MONGO_URI=mongodb://127.0.0.1:27017/waste_management_db
-# Option B: Leave blank or set to 'memory' to use auto-started in-memory MongoDB
-# Option C: MongoDB Atlas Cloud Cluster
-# MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/waste_management_db?retryWrites=true&w=majority
+# Option A: MongoDB Atlas Cloud (Recommended)
+MONGO_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/waste_management_db?retryWrites=true&w=majority
+# Option B: Local MongoDB instance
+# MONGO_URI=mongodb://127.0.0.1:27017/waste_management_db
+# Option C: Leave blank or set to 'memory' to use auto-started in-memory MongoDB
 
 # Security & Authentication
 JWT_SECRET=super_secret_jwt_key_srinagar_smart_waste_2026_msc_ai
@@ -264,161 +303,109 @@ JWT_EXPIRE=7d
 # AI Microservice URL
 AI_SERVICE_URL=http://127.0.0.1:8000
 
-# File Upload Settings
-UPLOAD_DIR=uploads
-MAX_FILE_SIZE_MB=5
-
-# Geofence & Proximity Settings
-PROXIMITY_ALERT_RADIUS_METERS=500
-PROXIMITY_RESET_RADIUS_METERS=650
-PROXIMITY_COOLDOWN_MINUTES=45
-
-# SMTP Email Configuration (Google Gmail for Real OTP Delivery)
-SMTP_HOST=smtp.gmail.com
-SMTP_PORT=587
-SMTP_USER=your_email@gmail.com
-SMTP_PASS=your_16_character_app_password
-SMTP_FROM="EcoCycle Srinagar <no-reply@ecocycle.in>"
-
-# Initial Super Admin Bootstrap (Elevated automatically upon signup or seeding)
-SUPER_ADMIN_EMAIL=chief@ecocycle.gov
-SUPER_ADMIN_NAME="Chief Municipal Officer"
-SUPER_ADMIN_PHONE="+91 94190 12345"
-SUPER_ADMIN_WARD="Ward 1 - Nishat"
+# Super Admin Root Account
+SUPER_ADMIN_EMAIL=faysalwani9086@gmail.com
 ```
 
-> **Note on SMTP Email Configuration:**  
-> If you do not configure Gmail credentials right away, the backend will log all generated 6-digit OTP codes directly to the terminal console during registration and login, allowing seamless local testing without an active mail server.
-
-Return to the project root:
-```bash
-cd ..
-```
+> **Note on Email & OTP:** If you do not configure Gmail SMTP credentials right away, the backend automatically prints all generated 6-digit OTP codes directly to the terminal console during registration and login.
 
 ---
 
 ### Step 3: Dependency Installation
 
-Install dependencies across the monorepo root, backend, and frontend using the unified root command:
+Install dependencies across the monorepo root, backend, and frontend with a single command:
 ```bash
 npm run install:all
 ```
 
-*Or install individually if preferred:*
+*Or install individually:*
 ```bash
-# Install root orchestrator dependencies
 npm install
-
-# Install backend dependencies
 cd backend && npm install && cd ..
-
-# Install frontend dependencies
 cd frontend && npm install && cd ..
 ```
 
 ---
 
-### Step 4: Database Seeding
+### Step 4: AI Virtual Environment Setup
 
-Populate your database with realistic baseline data for Srinagar: 8 municipal wards, 20 smart bins, driver fleet vehicles, verified scrap recyclers, rewards marketplace products, default dynamic incentive points, and pre-configured user accounts:
+Set up the Python virtual environment for the AI classification microservice:
 
 ```bash
-cd backend
-npm run seed
+cd ai-service
+
+# Create virtual environment
+python -m venv venv
+
+# Activate virtual environment
+# On Windows PowerShell:
+.\venv\Scripts\activate
+# On Linux / macOS:
+source venv/bin/activate
+
+# Install dependencies (FastAPI, PyTorch, Uvicorn, Pillow)
+pip install -r requirements.txt
+
 cd ..
 ```
 
-*Expected output:*
-```text
-[Seed] Successfully connected to MongoDB.
-[Seed] Cleared existing baseline data.
-[Seed] Created Srinagar Municipal Wards & 20 Smart Bins.
-[Seed] Created Fleet Vehicles & Assigned Drivers.
-[Seed] Created Verified Recycler Depots & Marketplace Products.
-[Seed] Initialized Dynamic Reward Multipliers.
-[Seed] Created Seeded Accounts (Citizen, Driver, Admin, Super Admin).
-[Seed] Database seeding completed successfully!
-```
+Verify that the trained model artifact `ai-service/models/waste_model.pt` (6.24 MB) is present.
 
 ---
 
-### Step 5: Running the System
+### Step 5: One-Command Startup (Frontend + Backend + AI)
 
-Start both the **Backend API Gateway** and the **Frontend Web App** concurrently with a single command from the project root:
+Start all three services simultaneously with a single root command:
 
 ```bash
 npm run dev
 ```
 
-*Once booted, open your web browser:*
-* **Frontend Web Application:** [`http://localhost:5173`](http://localhost:5173)
-* **Backend REST API:** [`http://localhost:5000/api/v1`](http://localhost:5000/api/v1)
-* **Backend Health Check:** [`http://localhost:5000/api/v1/health`](http://localhost:5000/api/v1/health)
+This starts:
+1. **Node.js Backend API Gateway** on [`http://localhost:5000`](http://localhost:5000)
+2. **React + Vite Frontend Web App** on [`http://localhost:5173`](http://localhost:5173)
+3. **FastAPI AI Vision Microservice** on [`http://localhost:8000`](http://localhost:8000)
+
+*The root orchestrator automatically detects your Python virtual environment (`venv/Scripts/python.exe` on Windows or `venv/bin/python` on Linux) and terminates all child processes cleanly upon `Ctrl + C`.*
 
 ---
 
-### Step 6: (Optional) Running the AI Classification Microservice
+### Step 6: Individual Service Commands
 
-To enable local deep-learning classification via PyTorch rather than using heuristic fallback:
+If you prefer running services in separate terminal windows:
 
-1. Open a new terminal and navigate to `ai-service/`:
-   ```bash
-   cd ai-service
-   ```
-2. Create and activate a Python virtual environment:
-   ```bash
-   # Windows
-   python -m venv venv
-   .\venv\Scripts\activate
-
-   # Linux / macOS
-   python3 -m venv venv
-   source venv/bin/activate
-   ```
-3. Install Python dependencies:
-   ```bash
-   pip install -r requirements.txt
-   ```
-4. Start the FastAPI microservice:
-   ```bash
-   uvicorn src.main:app --host 0.0.0.0 --port 8000 --reload
-   ```
-   *The AI API documentation will be available at [`http://localhost:8000/docs`](http://localhost:8000/docs).*
+| Service | Command | URL / Notes |
+|---|---|---|
+| **Frontend Only** | `npm run dev:frontend` | [`http://localhost:5173`](http://localhost:5173) |
+| **Backend Only** | `npm run dev:backend` | [`http://localhost:5000`](http://localhost:5000) |
+| **AI Service Only** | `npm run dev:ai` | [`http://localhost:8000/docs`](http://localhost:8000/docs) |
+| **IoT Fleet Simulator** | `npm run dev:simulator` | Streams live GPS & ultrasonic sensor readings |
+| **Run All Backend Tests** | `npm test` | Runs 15 Jest test suites (125 tests) |
+| **Test AI Health Probe** | `npm run test:ai` | Pings AI microservice health endpoint |
+| **Clean Demo Database** | `npm run clean:db` | Safely removes demo data; preserves Super Admin |
+| **Build Frontend** | `npm run build` | Builds optimized production static bundle |
 
 ---
 
-### Step 7: (Optional) Running the Virtual IoT Fleet Simulator
+### Step 7: Database Management & Clean State
 
-To simulate live sensor readings (fill level fluctuations, weight shifts, temperature changes) across 20 smart bins deployed across Srinagar:
-
-Open a separate terminal window and run:
-```bash
-npm run dev:simulator
-```
-*(or `node iot/simulator/fleet_simulator.js`)*
-
-Watch live ultrasonic percentages stream over WebSockets into the Leaflet map at [`http://localhost:5173/smart-bins`](http://localhost:5173/smart-bins) and [`http://localhost:5173/admin`](http://localhost:5173/admin).
-
----
-
-### Step 8: (Alternative) Running via Docker Compose
-
-To run the entire system in isolated containers (MongoDB, AI Service, Node.js Backend, and React Frontend Nginx container):
+To maintain a clean production environment free of synthetic demo records:
 
 ```bash
-docker-compose up --build
+npm run clean:db
 ```
 
-* **Frontend:** `http://localhost:5173`
-* **Backend:** `http://localhost:5000`
-* **AI Service:** `http://localhost:8000`
-* **MongoDB:** `localhost:27017`
+The cleanup script (`scripts/clean_demo_data.js`) performs:
+* Removes demo entries across all 18 transactional collections (`smartbins`, `vehicles`, `collectionrequests`, `compostactivities`, `dumpingreports`, `orders`, etc.).
+* Removes demo placeholder users (`admin@ecocycle.local`, `driver@ecocycle.local`, `citizen@ecocycle.local`).
+* **Strictly preserves** the root Super Admin account (`faysalwani9086@gmail.com`) and system settings.
+* Resets test points to a clean baseline of `0`.
 
 ---
 
-## 7. Authentication, Security & Role-Based Access Control (RBAC)
+## 8. Authentication, Security & Role-Based Access Control (RBAC)
 
-The authentication system is strictly divided into two distinct flows to guarantee production-grade security:
+The platform enforces strict role-based access control with two separate authentication flows:
 
 ### Public Citizen Registration Flow
 ```
@@ -436,18 +423,18 @@ The authentication system is strictly divided into two distinct flows to guarant
            ▼
 [ Account Activated with Role: CITIZEN ] ──> [ Redirected to /citizen Dashboard ]
 ```
-* **Security Rule:** A public user can **never** select a privileged role (`DRIVER`, `ADMIN`, or `SUPER_ADMIN`) during registration. All public signups are locked to `CITIZEN`.
+* **Security Guard:** Public registrants can never self-assign privileged roles (`DRIVER`, `ADMIN`, or `SUPER_ADMIN`). All public signups are strictly locked to `CITIZEN`.
 
 ### Staff & Privileged Login (Driver, Admin, Super Admin)
-Staff members and municipal officials authenticate via two-factor email OTP login:
+Staff members and municipal officials authenticate via two-factor passwordless email OTP:
 ```
 [ Login Page (/login) ]
            │
            ▼ (Enter Privileged Email)
 [ POST /api/v1/auth/send-login-otp ]
            │
-           ▼ (Validates Staff Role & Sends OTP)
-[ Citizen/Staff Receives 6-Digit Code ]
+           ▼ (Validates Staff Role & Generates OTP)
+[ Staff Receives 6-Digit Code via Email / Console ]
            │
            ▼ (Submit Code)
 [ POST /api/v1/auth/verify-login-otp ]
@@ -456,115 +443,65 @@ Staff members and municipal officials authenticate via two-factor email OTP logi
 [ Route to Dedicated Portal: /driver, /admin, or /super-admin ]
 ```
 
-### Local Development Seeded Accounts
-For local development and evaluation (`npm run seed`), the following role accounts are created:
-
-| Portal | Role | Auth Mode | Initial Eco-Credits | Primary Capabilities |
-|---|---|---|---|---|
-| **Citizen** | `CITIZEN` | Email + Password (with 6-digit signup verification) | **120 EC** | AI Scan, Composting Assistant, Reuse & Share, Request Pickup, Report Dumping, Rewards Store |
-| **Driver** | `DRIVER` | Passwordless 6-digit Email OTP | — | Current Assignment, Route Stops, Pickup Confirmation, Live GPS Broadcast |
-| **Admin** | `ADMIN` | Passwordless 6-digit Email OTP | — | Operations Overview, Pickup Requests, Route Dispatch, Smart Bins, Alerts, Fleet, Rewards |
-| **Super Admin** | `SUPER_ADMIN` | Passwordless 6-digit Email OTP | — | Root Governance, System Bootstrap Elevation, Audit Logs, Staff Account Role Assignments |
-
-*(Note: Seed scripts are restricted from running in production unless `ALLOW_PRODUCTION_SEED=true` is explicitly configured).*
+### Preserved Root Super Admin Account
+* **Email:** `faysalwani9086@gmail.com`
+* **Role:** `SUPER_ADMIN`
+* **Login Mode:** Passwordless 6-digit OTP delivered via email or printed to the terminal console in development.
+* **Privileges:** Root administrative governance, user tier elevation, and full system configuration.
 
 ---
 
-## 8. AI Microservice (MobileNetV3 & Independent Deployment)
+## 9. AI Microservice (MobileNetV3 & Independent Deployment)
 
-The `ai-service/` microservice is an independently deployable, decoupled Python FastAPI service providing deep-learning waste classification and combinatorial route optimization.
+The `ai-service/` microservice is an independently deployable Python FastAPI application.
 
-### 8.1 Model Specifications & Architecture
-* **Backbone:** MobileNetV3-Small pre-trained on ImageNet, fine-tuned via transfer learning.
+### 9.1 Architecture & Taxonomy
+* **Backbone:** MobileNetV3-Small pre-trained on ImageNet, fine-tuned on municipal waste datasets.
 * **Classifier Head:** Dropout (0.2) $\rightarrow$ Linear(1024, 256) $\rightarrow$ ReLU $\rightarrow$ Linear(256, 9 classes).
 * **Weights Artifact:** `ai-service/models/waste_model.pt` (6.24 MB PyTorch state dictionary).
-* **Input Preprocessing:** RGB $224 \times 224$, Normalized with ImageNet mean `[0.485, 0.456, 0.406]` and std `[0.229, 0.224, 0.225]`.
-* **Output Classes (Strict 9-Class Taxonomy):**
-  1. `ORGANIC_BIODEGRADABLE` (Food scraps, vegetable peels, fruit waste)
-  2. `PLASTIC_RECYCLABLE` (PET bottles, HDPE containers)
-  3. `PAPER_CARDBOARD` (Office paper, cartons, newspaper)
-  4. `METALS` (Aluminium beverage cans, tin containers)
-  5. `GLASS` (Bottles, broken glass containers)
-  6. `E_WASTE` (Circuit boards, batteries, electronic items)
+* **Input Preprocessing:** RGB $224 \times 224$, ImageNet normalized.
+* **Strict 9-Class Taxonomy:**
+  1. `ORGANIC_BIODEGRADABLE` (Food scraps, vegetable peels, fruit rinds)
+  2. `PLASTIC_RECYCLABLE` (PET bottles, HDPE containers, hard plastic)
+  3. `PAPER_CARDBOARD` (Cardboard boxes, office paper, newspaper)
+  4. `METALS` (Aluminium beverage cans, tin containers, scrap metal)
+  5. `GLASS` (Bottles, glass jars, glassware)
+  6. `E_WASTE` (Circuit boards, batteries, cables, small electronics)
   7. `BIOMEDICAL` (Bandages, syringes, medical waste)
   8. `HAZARDOUS` (Paints, chemical containers, aerosol cans)
   9. `NON_RECYCLABLE_RESIDUAL` (Sanitary waste, mixed contaminated trash)
-* **Confidence Calibration:** If the maximum softmax probability falls below $0.45$, the model flags an `UNCERTAIN` classification and prompts human verification or guidance.
 
-### 8.2 Microservice API Endpoints
+### 9.2 API Endpoints
 
-| Endpoint | Method | Auth | Description |
-|---|---|---|---|
-| `/health` | `GET` | Optional API Key | Service liveness, status (`ready`), model loaded state |
-| `/model-info` | `GET` | Optional API Key | Model architecture, input shape, classes list, and version |
-| `/version` | `GET` | Optional API Key | Service version, model version, and framework versions |
-| `/classify` | `POST` | Optional API Key | Multi-part image upload classification (5MB limit, PIL verification) |
-| `/evaluate` | `GET` | Optional API Key | Latest test set evaluation metrics (accuracy, loss) |
-| `/optimize-route` | `POST` | Optional API Key | Google OR-Tools CVRP dynamic route optimization |
+| Endpoint | Method | Description |
+|---|---|---|
+| `/health` | `GET` | Service liveness, status (`ready`), model loaded state |
+| `/model-info` | `GET` | Model architecture, input shape, classes list, version |
+| `/version` | `GET` | Service version, model version, PyTorch version |
+| `/classify` | `POST` | Multi-part image upload classification (5MB limit, PIL validation) |
+| `/evaluate` | `GET` | Test set accuracy and class evaluation metrics |
 
-### 8.3 Independent Deployment Options
+### 9.3 Independent Cloud Deployment
 
-The AI service can be deployed independently from the Node.js backend and React frontend:
+The AI microservice is fully decoupled and can be hosted independently on container platforms:
 
-#### Option A: Docker Container (Recommended for Production)
+#### Docker Container
 ```bash
 cd ai-service
-
-# Build production container image
-docker build -t ecocycle-ai-service:latest .
-
-# Run container with resource limits and health check
-docker run -d \
-  --name ecocycle-ai \
-  -p 8000:8000 \
-  -e PORT=8000 \
-  -e AI_SERVICE_API_KEY="your-production-secret-key" \
-  --memory="1g" \
-  --cpus="1.0" \
-  --restart unless-stopped \
-  ecocycle-ai-service:latest
+docker build -t clearwaste-ai:latest .
+docker run -d -p 8000:8000 --name clearwaste-ai clearwaste-ai:latest
 ```
 
-#### Option B: Standalone Python Process
-```bash
-cd ai-service
-python -m venv venv
-# Windows: .\venv\Scripts\activate | Linux: source venv/bin/activate
-pip install -r requirements.txt
-uvicorn src.main:app --host 0.0.0.0 --port 8000 --workers 2
-```
-
-#### Option C: Cloud Platform Deployment (Cloud Run / Railway / Fly.io / ECS)
-Because `ai-service` includes a self-contained `Dockerfile` with multi-stage build, healthcheck, and an optimized `.dockerignore` (excluding heavy datasets and zip archives), it can be deployed directly to:
-* **Google Cloud Run:** Fully managed serverless container scaling to zero.
-* **Railway / Render:** Connect Git repository with root directory set to `ai-service/`.
-* **Fly.io:** Deploy using `fly launch` in `ai-service/`.
-
-### 8.4 Integration with Node.js Backend
-
-The Node.js backend communicates with the AI microservice via HTTP REST. Configure `backend/.env`:
-```ini
-# AI Microservice URL (point to container, local port, or cloud URL)
-AI_SERVICE_URL=http://127.0.0.1:8000
-
-# Optional API key protection (sent via X-API-Key header)
-AI_SERVICE_API_KEY=your-production-secret-key
-```
-
-If the AI microservice is temporarily unreachable or offline, the Node.js backend degrades gracefully with heuristic classification fallback and informative warning logs.
-
-### 8.5 Model Training & Retraining Pipeline
-
-Training and inference are strictly decoupled:
-* **Training Script:** `ai-service/train_9class.py` trains MobileNetV3-Small over raw dataset folders (`data/garbage_classification/`).
-* **Evaluation Script:** `ai-service/evaluate_model.py` generates test-set accuracy, class-by-class precision/recall, and confusion matrices.
-* **Model Artifacts:** Successful training writes `ai-service/models/waste_model.pt` and `waste_model_metadata.json`.
-* **Zero Downtime Updates:** Updating the model in production requires only swapping `waste_model.pt` and restarting the container or worker process.
+#### Cloud Run / Render / Railway / Fly.io
+Deploy the `ai-service/` folder as a standalone web service:
+1. Set the root directory to `ai-service/`.
+2. Configure build command: `pip install -r requirements.txt`.
+3. Configure start command: `uvicorn src.main:app --host 0.0.0.0 --port 8000`.
+4. Update `AI_SERVICE_URL` in `backend/.env` to point to the deployed cloud URL.
 
 ---
 
-
-## 9. IoT Hardware & Embedded Firmware
+## 10. IoT Hardware & Embedded Firmware
 
 ### Hardware Specifications
 * **Microcontroller:** ESP32-WROOM-32 (Dual-core Xtensa 32-bit LX6 @ 240MHz, 520 KB SRAM, Wi-Fi 802.11 b/g/n).
@@ -580,16 +517,15 @@ Sorted Array: [ 44.8, 45.0, 45.2, 45.3, 120.0 ]
 Filtered Output: 45.2 cm (Noise artifact completely eliminated)
 ```
 
-### Electrical Schematic Summary
+### Resistive Voltage Divider
 Because the HC-SR04 `ECHO` line outputs $5\text{V}$ TTL logic while the ESP32 GPIO pins are rated for $3.3\text{V}$ maximum, a resistive voltage divider is required:
 $$V_{\text{out}} = V_{\text{in}} \times \left( \frac{R_2}{R_1 + R_2} \right) = 5\text{V} \times \left( \frac{2\text{k}\Omega}{1\text{k}\Omega + 2\text{k}\Omega} \right) = 3.33\text{V}$$
-*(Detailed schematic diagrams and pin maps are documented in [`iot/firmware/schematic/circuit_diagram.md`](iot/firmware/schematic/circuit_diagram.md)).*
 
 ---
 
-## 10. Scientific Formulas & Mathematical Formulations
+## 11. Scientific Formulas & Mathematical Formulations
 
-### 10.1 Municipal Waste Diversion Efficiency
+### 11.1 Municipal Waste Diversion Efficiency
 Measures the percentage of solid waste diverted from entering landfills:
 $$\text{Diversion Rate (\%)} = \left( \frac{M_{\text{reused}} + M_{\text{composted}} + M_{\text{recycled}}}{M_{\text{total waste generated}}} \right) \times 100$$
 Where:
@@ -597,19 +533,19 @@ Where:
 * $M_{\text{composted}}$: Organic waste mass converted to compost in community/home digesters.
 * $M_{\text{recycled}}$: Scrap mass dropped off at certified recycling centers.
 
-### 10.2 Composting Carbon-to-Nitrogen ($C:N$) Mass Balance
+### 11.2 Composting Carbon-to-Nitrogen ($C:N$) Mass Balance
 The scientific formula for balancing carbon-rich "browns" ($C_b, N_b, m_b$) and nitrogen-rich "greens" ($C_g, N_g, m_g$):
 $$\left( \frac{C}{N} \right)_{\text{mix}} = \frac{m_b \cdot C_b + m_g \cdot C_g}{m_b \cdot N_b + m_g \cdot N_g}$$
 The system alerts the citizen if $(C/N)_{\text{mix}} < 20:1$ (risk of anaerobic odor and ammonia release) or $(C/N)_{\text{mix}} > 35:1$ (decomposition slows significantly).
 
-### 10.3 Haversine Proximity Geofencing
+### 11.3 Haversine Proximity Geofencing
 To trigger the 500-meter proximity notification as vehicles move:
 $$d = 2R \arcsin \left( \sqrt{\sin^2\left(\frac{\Delta \phi}{2}\right) + \cos(\phi_1)\cos(\phi_2)\sin^2\left(\frac{\Delta \lambda}{2}\right)} \right)$$
 Where $R = 6,371,000\text{ m}$ (mean radius of Earth), $\phi$ is latitude in radians, and $\lambda$ is longitude in radians.
 
 ---
 
-## 11. REST API & Real-Time WebSocket Catalog
+## 12. REST API & Real-Time WebSocket Catalog
 
 ### Core REST Endpoints
 
@@ -650,81 +586,80 @@ Where $R = 6,371,000\text{ m}$ (mean radius of Earth), $\phi$ is latitude in rad
 
 ---
 
-## 12. Automated Verification & Test Suites
+## 13. Automated Verification & Test Suites
 
-The backend includes a comprehensive automated test suite built on **Jest** and **Supertest**, utilizing an isolated in-memory MongoDB server (`mongodb-memory-server`) to ensure reproducible, zero-side-effect test runs.
+The backend includes 15 automated test suites built on **Jest** and **Supertest**, utilizing an isolated in-memory MongoDB server (`mongodb-memory-server`) to ensure reproducible, zero-side-effect test runs.
 
-### Running the Test Suite
-From the root directory or inside `backend/`:
+### Running Backend Tests
 ```bash
 npm test
 ```
 
-### Verified Test Results (15/15 Passed)
+### Verified Test Results (15/15 Passed, 125/125 Tests)
 ```text
-PASS  tests/marketplace_wallet_production.test.js
-PASS  tests/auth_rbac_otp.test.js
-PASS  tests/revised_auth_matrix.test.js
-PASS  tests/logistics_iot.test.js
-PASS  tests/auth.test.js
-PASS  tests/exchange.test.js
-PASS  tests/bootstrap_reconciliation.test.js
-PASS  tests/citizen_compost_production.test.js
-PASS  tests/admin_driver_production.test.js
-PASS  tests/credits.test.js
-PASS  tests/models.test.js
-PASS  tests/academic_benchmarks.test.js
-PASS  tests/ai.test.js
-PASS  tests/recommendations.test.js
-PASS  tests/health.test.js
+PASS tests/revised_auth_matrix.test.js
+PASS tests/auth_rbac_otp.test.js
+PASS tests/logistics_iot.test.js
+PASS tests/exchange.test.js
+PASS tests/auth.test.js
+PASS tests/marketplace_wallet_production.test.js
+PASS tests/academic_benchmarks.test.js
+PASS tests/ai.test.js
+PASS tests/recommendations.test.js
+PASS tests/bootstrap_reconciliation.test.js
+PASS tests/credits.test.js
+PASS tests/admin_driver_production.test.js
+PASS tests/citizen_compost_production.test.js
+PASS tests/models.test.js
+PASS tests/health.test.js
 
 Test Suites: 15 passed, 15 total
-Tests:       124 passed, 124 total
+Tests:       125 passed, 125 total
 Snapshots:   0 total
-Time:        64.008 s
+Time:        ~89 s
 Ran all test suites.
 ```
 
 ### Verifying Frontend Production Build
-To ensure zero broken imports, syntax errors, or bundling issues:
 ```bash
-cd frontend
 npm run build
 ```
-*Output: `✓ 1764 modules transformed. Built cleanly in ~11s without errors.`*
+*Output: `✓ 1769 modules transformed. Built cleanly in ~15s without errors.`*
 
 ---
 
-## 13. Troubleshooting & Frequently Asked Questions (FAQ)
+## 14. Troubleshooting & Frequently Asked Questions (FAQ)
 
-### Q1: I don't have a MongoDB server installed. Will the application run?
-**Yes!** The backend is configured to automatically launch an embedded, in-memory MongoDB instance (`mongodb-memory-server`) if no local MongoDB instance is reachable and no Atlas URI is provided. You do not need to install MongoDB separately for testing.
+### Q1: I don't have MongoDB installed locally. Will the project run?
+**Yes!** If no MongoDB Atlas connection string is provided in `backend/.env`, the system automatically starts an in-memory MongoDB instance (`mongodb-memory-server`).
 
-### Q2: I don't see any emails arriving for OTP verification. Where is the OTP?
-1. **Terminal Console Output:** If `SMTP_USER` and `SMTP_PASS` are left with default placeholder values in `backend/.env`, the system automatically logs the generated 6-digit OTP code directly to your backend terminal console in bold:  
-   `[AUTH] Verification OTP for user@example.com: 482910`
-2. **Gmail App Password Setup:** If you wish to send real emails, you must create a 16-character **Google App Password** (not your regular Gmail password):
-   - Go to [Google Account Security](https://myaccount.google.com/security).
-   - Ensure **2-Step Verification** is enabled.
-   - Search for **App passwords**, create one named "EcoCycle", and paste the 16-character code into `SMTP_PASS` in `backend/.env`.
+### Q2: How do I test registration or staff login if I haven't configured SMTP?
+When SMTP credentials are not configured, the backend logs all generated 6-digit OTP codes directly to the terminal console in real-time:
+`[AUTH] Verification OTP for user@example.com: 482910`
 
-### Q3: When I run `npm run dev`, one of the ports is already in use (`EADDRINUSE: 5000` or `5173`).
-On Windows PowerShell, find and kill the process occupying the port:
+### Q3: When I run `npm run dev`, I get a port conflict (`EADDRINUSE: 5000` or `5173`).
+Find and terminate the process occupying the port:
 ```powershell
-# Check what is using port 5000
+# Windows PowerShell
 netstat -ano | findstr :5000
-# Kill the process using its PID (replace <PID>)
 taskkill /PID <PID> /F
 ```
 
-### Q4: How do I access the Super Admin Console?
-Login at [`http://localhost:5173/login`](http://localhost:5173/login) using the pre-seeded Super Admin account (`faysalwani9086@gmail.com` or whatever email is defined in `SUPER_ADMIN_EMAIL` in `backend/.env`). Submit the OTP displayed in your terminal console to enter the `/super-admin` portal.
+### Q4: How do I log in as Super Admin?
+Navigate to [`http://localhost:5173/login`](http://localhost:5173/login), enter `faysalwani9086@gmail.com`, and submit the OTP displayed in your backend terminal console.
+
+### Q5: How do I run only the AI microservice?
+```bash
+npm run dev:ai
+```
+Or navigate into `ai-service/` and run:
+```bash
+uvicorn src.main:app --host 127.0.0.1 --port 8000 --reload
+```
 
 ---
 
-## 14. Academic Dissertation References
-
-This codebase forms the practical prototype and experimental basis for the M.Sc. Major Project dissertation:
+## 15. Academic Dissertation References
 
 * **Project Title:** *An IoT-Based Intelligent Waste Management and Resource Recovery System for Local Communities*
 * **Author:** Mohd Faisal Wani
@@ -732,15 +667,13 @@ This codebase forms the practical prototype and experimental basis for the M.Sc.
 * **Academic Year:** 2025–2026
 * **Academic Institution:** NIELIT / NDU Srinagar
 * **Related Documentation:**
-  - Complete SRS & Architecture Spec: [`srs_and_architecture_specification.md`](file:///C:/Users/Faysa/.gemini/antigravity/brain/828e225e-db96-484b-8b5b-4b4484d90156/srs_and_architecture_specification.md)
-  - Full Technical Walkthrough: [`walkthrough.md`](file:///C:/Users/Faysa/.gemini/antigravity/brain/828e225e-db96-484b-8b5b-4b4484d90156/walkthrough.md)
-  - Viva Defense Presentation Guide: [`docs/viva_defense_guide.md`](docs/viva_defense_guide.md)
-  - Benchmark Performance Analysis: [`docs/benchmark_report.md`](docs/benchmark_report.md)
-  - Embedded Circuit Schematics: [`iot/firmware/schematic/circuit_diagram.md`](iot/firmware/schematic/circuit_diagram.md)
+  - Complete SRS & Architecture Spec: [`srs_and_architecture_specification.md`](srs_and_architecture_specification.md)
+  - Full Technical Walkthrough: [`walkthrough.md`](walkthrough.md)
+  - Independent AI Deployment Guide: [`independent_ai_deployment_guide.md`](independent_ai_deployment_guide.md)
 
 ---
 
 <p align="center">
-  <b>EcoCycle Srinagar</b> • NIELIT Deemed to be University • NDU Campus Srinagar<br/>
+  <b>Clear Waste</b> • NIELIT Deemed to be University • NDU Campus Srinagar<br/>
   <i>Smart Cities Mission • Resource Recovery Grid • M.Sc. AI & ML</i>
 </p>

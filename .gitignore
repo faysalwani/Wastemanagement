@@ -49,3 +49,8 @@ backend/uploads/*.jpg
 /api.py
 /predict.py
 /test_pipeline.py
+
+# Database Backups (Strictly excluded from Git)
+backups/
+*.dump
+*.bson
