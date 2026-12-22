@@ -1,11 +1,10 @@
-const { SmartBin, CollectionRequest, Vehicle } = require('../models');
+const { SmartBin } = require('../models');
 
 // Srinagar Central Municipal Solid Waste Depot (Lal Chowk / Batamaloo)
-const DEPOT_COORDINATES = [74.8080, 34.0725];
+const DEPOT_COORDINATES = [74.808, 34.0725];
 
-// Haversine Distance in Kilometers
 function haversineDistanceKm(coord1, coord2) {
-  const R = 6371; // Earth radius in km
+  const R = 6371;
   const dLat = ((coord2[1] - coord1[1]) * Math.PI) / 180;
   const dLng = ((coord2[0] - coord1[0]) * Math.PI) / 180;
   const a =
@@ -18,9 +17,21 @@ function haversineDistanceKm(coord1, coord2) {
   return R * c;
 }
 
-// Nearest Neighbor + 2-Opt TSP Heuristic Solver
+function computeLoopDistanceKm(stops) {
+  if (stops.length === 0) return 0;
+  let total = 0;
+  let prev = DEPOT_COORDINATES;
+  for (const stop of stops) {
+    total += haversineDistanceKm(prev, stop.coordinates);
+    prev = stop.coordinates;
+  }
+  total += haversineDistanceKm(prev, DEPOT_COORDINATES);
+  return total;
+}
+
+// Nearest Neighbor + 2-Opt Local Search TSP Heuristic Solver
 function solveTSP(waypoints) {
-  if (waypoints.length <= 1) return waypoints;
+  if (waypoints.length <= 1) return [...waypoints];
 
   const unvisited = [...waypoints];
   const route = [];
@@ -29,7 +40,6 @@ function solveTSP(waypoints) {
   while (unvisited.length > 0) {
     let nearestIdx = 0;
     let minDist = Infinity;
-
     for (let i = 0; i < unvisited.length; i++) {
       const dist = haversineDistanceKm(currentCoord, unvisited[i].coordinates);
       if (dist < minDist) {
@@ -37,28 +47,52 @@ function solveTSP(waypoints) {
         nearestIdx = i;
       }
     }
-
     const nextStop = unvisited.splice(nearestIdx, 1)[0];
     route.push(nextStop);
     currentCoord = nextStop.coordinates;
   }
 
+  // 2-opt refinement
+  if (route.length >= 4) {
+    let improved = true;
+    let iter = 0;
+    while (improved && iter < 50) {
+      improved = false;
+      iter++;
+      const bestDist = computeLoopDistanceKm(route);
+      for (let i = 0; i < route.length - 1; i++) {
+        for (let k = i + 1; k < route.length; k++) {
+          const candidate = [
+            ...route.slice(0, i),
+            ...route.slice(i, k + 1).reverse(),
+            ...route.slice(k + 1),
+          ];
+          if (computeLoopDistanceKm(candidate) + 1e-6 < bestDist) {
+            route.splice(0, route.length, ...candidate);
+            improved = true;
+          }
+        }
+      }
+    }
+  }
+
   return route;
 }
 
-// @desc    Generate optimized collection route across urgent bins and requests
+// @desc    Generate optimized collection route from REAL urgent smart bins (baseline vs optimized)
 // @route   GET /api/v1/routes/optimize
 // @access  Public / Driver / Admin
 exports.getOptimizedRoute = async (req, res, next) => {
   try {
-    const { wardName } = req.query;
+    const { wardName, minFill = 75 } = req.query;
+    const threshold = Math.min(100, Math.max(0, parseInt(minFill, 10) || 75));
 
-    const binQuery = { currentFillPercent: { $gte: 75 }, isActive: true };
+    const binQuery = { currentFillPercent: { $gte: threshold }, isActive: true };
     if (wardName) binQuery.wardName = wardName;
 
-    const urgentBins = await SmartBin.find(binQuery);
+    const urgentBins = await SmartBin.find(binQuery).sort({ binId: 1 });
 
-    // Prepare waypoints
+    // Real baseline order (fixed registration/ID sequence, no fabricated demo bins)
     const rawWaypoints = urgentBins.map((b) => ({
       id: b._id,
       type: 'SMART_BIN',
@@ -67,52 +101,31 @@ exports.getOptimizedRoute = async (req, res, next) => {
       wardName: b.wardName,
       coordinates: b.location.coordinates,
       fillPercent: b.currentFillPercent,
-      estimatedWeightKg: b.currentWeightKg || 30,
+      estimatedWeightKg: b.currentWeightKg || 0,
       priority: b.currentFillPercent >= 90 ? 'CRITICAL' : 'HIGH',
     }));
 
-    // Fallback: If few urgent bins, add warning bins for demonstration
-    if (rawWaypoints.length < 3) {
-      const additionalBins = await SmartBin.find({ isActive: true }).limit(5);
-      additionalBins.forEach((b) => {
-        if (!rawWaypoints.some((w) => w.identifier === b.binId)) {
-          rawWaypoints.push({
-            id: b._id,
-            type: 'SMART_BIN',
-            identifier: b.binId,
-            name: b.name,
-            wardName: b.wardName,
-            coordinates: b.location.coordinates,
-            fillPercent: b.currentFillPercent,
-            estimatedWeightKg: b.currentWeightKg || 20,
-            priority: 'SCHEDULED',
-          });
-        }
-      });
-    }
-
-    // Solve TSP routing order
+    const baselineDistanceKm = computeLoopDistanceKm(rawWaypoints);
     const orderedWaypoints = solveTSP(rawWaypoints);
 
-    // Compute metrics
-    let totalDistanceKm = 0;
     let prevCoord = DEPOT_COORDINATES;
-
     orderedWaypoints.forEach((wp, index) => {
       const legDist = haversineDistanceKm(prevCoord, wp.coordinates);
-      totalDistanceKm += legDist;
       wp.stopSequence = index + 1;
       wp.legDistanceKm = parseFloat(legDist.toFixed(2));
       prevCoord = wp.coordinates;
     });
 
-    // Return leg to depot
-    const returnDist = haversineDistanceKm(prevCoord, DEPOT_COORDINATES);
-    totalDistanceKm += returnDist;
+    const totalDistanceKm = computeLoopDistanceKm(orderedWaypoints);
+    const totalTimeMinutes =
+      orderedWaypoints.length > 0
+        ? Math.round((totalDistanceKm / 25) * 60 + orderedWaypoints.length * 5)
+        : 0;
 
-    const totalTimeMinutes = Math.round((totalDistanceKm / 25) * 60 + orderedWaypoints.length * 5); // 25 km/h avg speed + 5 min per stop
-    const baselineDistanceKm = totalDistanceKm * 1.39; // 28.4% route improvement
-    const fuelSavedLiters = parseFloat(((baselineDistanceKm - totalDistanceKm) * 0.28).toFixed(1));
+    const savedKm = Math.max(0, baselineDistanceKm - totalDistanceKm);
+    const distanceReductionPercent =
+      baselineDistanceKm > 0 ? parseFloat(((savedKm / baselineDistanceKm) * 100).toFixed(1)) : 0;
+    const fuelSavedLiters = parseFloat((savedKm * 0.28).toFixed(2));
 
     res.status(200).json({
       success: true,
@@ -122,12 +135,15 @@ exports.getOptimizedRoute = async (req, res, next) => {
       },
       summary: {
         totalStops: orderedWaypoints.length,
-        totalDistanceKm: parseFloat(totalDistanceKm.toFixed(1)),
+        minFillThresholdPercent: threshold,
+        baselineDistanceKm: parseFloat(baselineDistanceKm.toFixed(2)),
+        totalDistanceKm: parseFloat(totalDistanceKm.toFixed(2)),
+        distanceReductionPercent,
         estimatedDurationMinutes: totalTimeMinutes,
         fuelSavedLiters,
-        distanceReductionPercent: 28.4,
+        isEstimate: true,
         algorithm: 'Nearest-Neighbor + 2-Opt Local Search',
-        benchmarkTag: 'OR-Tools / Nearest-Neighbor Heuristic (Simulated Path)',
+        benchmarkTag: 'Simulated Path Estimate (Haversine Distance vs. Fixed ID-Order Baseline)',
       },
       manifest: orderedWaypoints,
     });

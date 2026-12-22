@@ -32,6 +32,7 @@ export default function SmartBinsHealthTab() {
     capacityLiters: 240,
   });
   const [deviceToken, setDeviceToken] = useState(null);
+  const [provisioning, setProvisioning] = useState(null);
   const [submitting, setSubmitting] = useState(false);
 
   const fetchBins = async () => {
@@ -68,6 +69,7 @@ export default function SmartBinsHealthTab() {
 
       if (res.data.success) {
         setDeviceToken(res.data.deviceToken);
+        setProvisioning(res.data.provisioning || null);
         fetchBins();
       }
     } catch (err) {
@@ -248,11 +250,25 @@ export default function SmartBinsHealthTab() {
                 <p className="text-xs text-slate-600">
                   Flash this unique hardware device token into your ESP32 firmware (<code className="font-mono text-emerald-800">X-Device-Token</code> header).
                 </p>
-                <div className="p-3 bg-slate-100 rounded-xl font-mono text-xs font-bold text-slate-900 break-all select-all border border-slate-200">
+                <div className="p-3 bg-slate-100 dark:bg-[#14223A] rounded-xl font-mono text-xs font-bold text-slate-900 dark:text-[#F8FAFC] break-all select-all border border-slate-200 dark:border-[#1E2C48]">
                   {deviceToken}
                 </div>
+                {provisioning && (
+                  <div className="space-y-2 pt-1">
+                    <div className="text-[11px] text-slate-600 dark:text-[#A8B5C8]">
+                      <strong>MQTT Topic:</strong> <code className="font-mono">{provisioning.mqttTopic}</code>
+                    </div>
+                    <pre className="p-3 rounded-xl bg-slate-900 text-emerald-300 text-[10px] font-mono overflow-x-auto whitespace-pre-wrap select-all border border-[#1E2C48]">
+                      {provisioning.arduinoSnippet}
+                    </pre>
+                  </div>
+                )}
                 <button
-                  onClick={() => setShowModal(false)}
+                  onClick={() => {
+                    setShowModal(false);
+                    setDeviceToken(null);
+                    setProvisioning(null);
+                  }}
                   className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
                 >
                   Done

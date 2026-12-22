@@ -8,7 +8,6 @@ import {
   CheckCircle2, 
   Search, 
   Filter, 
-  Sparkles, 
   Layers, 
   Building2,
   ExternalLink

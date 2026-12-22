@@ -16,7 +16,7 @@ const SensorReadingSchema = new mongoose.Schema(
     },
     rawDistanceCm: {
       type: Number,
-      required: true,
+      default: null,
     },
     weightKg: {
       type: Number,
@@ -25,13 +25,31 @@ const SensorReadingSchema = new mongoose.Schema(
     },
     temperatureC: {
       type: Number,
-      default: 20,
+      default: null,
+    },
+    gasPpm: {
+      type: Number,
+      default: null,
+      min: 0,
     },
     batteryPercent: {
       type: Number,
       default: 100,
       min: 0,
       max: 100,
+    },
+    location: {
+      type: {
+        type: String,
+        enum: ['Point'],
+      },
+      coordinates: {
+        type: [Number],
+      },
+    },
+    deviceTimestamp: {
+      type: Date,
+      default: null,
     },
     recordedAt: {
       type: Date,

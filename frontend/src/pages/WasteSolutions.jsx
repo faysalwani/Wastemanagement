@@ -10,7 +10,6 @@ import {
   ArrowRight,
   ShieldCheck,
   CheckCircle2,
-  Sparkles,
   HeartHandshake,
 } from 'lucide-react';
 
@@ -89,7 +88,7 @@ export default function WasteSolutions() {
       {/* Header */}
       <div className="text-center space-y-4 max-w-3xl mx-auto">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>Waste Reduction Hub</span>
         </div>
         <h1 className="text-3xl sm:text-4xl font-extrabold text-[#26372B] dark:text-[#F3F6FA] tracking-tight">

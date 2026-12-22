@@ -228,23 +228,23 @@ exports.getWalletDetails = async (req, res, next) => {
     const user = await User.findById(req.user.id);
     const balance = user.ecoCredits || 0;
 
-    // Determine Tier
-    let tierName = 'Bronze Steward';
-    let nextTierThreshold = 500;
-    let tierProgressPercent = Math.min(100, Math.round((balance / 500) * 100));
+    // Unified Tier Thresholds matching User.js (BRONZE: 0, SILVER: 100, GOLD: 250, ECO_CHAMPION: 500)
+    let tierName = 'BRONZE';
+    let nextTierThreshold = 100;
+    let tierProgressPercent = Math.min(100, Math.round((balance / 100) * 100));
 
-    if (balance >= 3000) {
-      tierName = 'Green Pioneer';
-      nextTierThreshold = 3000;
+    if (balance >= 500) {
+      tierName = 'ECO_CHAMPION';
+      nextTierThreshold = 500;
       tierProgressPercent = 100;
-    } else if (balance >= 1500) {
-      tierName = 'Gold Champion';
-      nextTierThreshold = 3000;
-      tierProgressPercent = Math.min(100, Math.round(((balance - 1500) / 1500) * 100));
-    } else if (balance >= 500) {
-      tierName = 'Silver Guardian';
-      nextTierThreshold = 1500;
-      tierProgressPercent = Math.min(100, Math.round(((balance - 500) / 1000) * 100));
+    } else if (balance >= 250) {
+      tierName = 'GOLD';
+      nextTierThreshold = 500;
+      tierProgressPercent = Math.min(100, Math.round(((balance - 250) / 250) * 100));
+    } else if (balance >= 100) {
+      tierName = 'SILVER';
+      nextTierThreshold = 250;
+      tierProgressPercent = Math.min(100, Math.round(((balance - 100) / 150) * 100));
     }
 
     // Paginated transactions
@@ -328,7 +328,7 @@ exports.getUserWasteDiversionMetrics = async (req, res, next) => {
 
     const [compostBatches, exchangeListings] = await Promise.all([
       CompostActivity.find({ $or: [{ citizenId: userId }, { userId }] }),
-      ResourceListing.find({ creatorId: userId, status: 'COMPLETED' }),
+      ResourceListing.find({ ownerId: userId, status: 'COMPLETED' }),
     ]);
 
     let compostedKg = 0;

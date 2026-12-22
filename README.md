@@ -6,7 +6,7 @@
 > **Candidate:** Mohd Faisal Wani (Enrolment No: `NDU202500069`)  
 > **Evaluation Context:** Major Project Viva & Dissertation Defense
 
-[![Backend Tests](https://img.shields.io/badge/backend%20tests-125%2F125%20passing-brightgreen.svg)]()
+[![Backend Tests](https://img.shields.io/badge/backend%20tests-129%2F129%20passing-brightgreen.svg)]()
 [![Test Suites](https://img.shields.io/badge/test%20suites-15%2F15%20passed-success.svg)]()
 [![Node.js](https://img.shields.io/badge/Node.js-v18%2B-blue.svg)]()
 [![React](https://img.shields.io/badge/React-18.3-cyan.svg)]()
@@ -49,6 +49,66 @@
 13. [Automated Verification & Test Suites](#13-automated-verification--test-suites)
 14. [Troubleshooting & Frequently Asked Questions (FAQ)](#14-troubleshooting--frequently-asked-questions-faq)
 15. [Academic Dissertation References](#15-academic-dissertation-references)
+
+---
+
+## Phase 0 — Synopsis Audit & Gap Matrix
+
+> **Audit Basis:** Proposal PDF (`NDU202500069`, NIELIT / NDU Campus, Srinagar, Semester III, Batch 2025).  
+> **Phase Status:**
+> - [x] **Phase 0:** Audit, Gap Matrix, Impeccable Baseline & README Sync
+> - [x] **Phase 1:** Core Hygiene, Strict Env Validation, MongoDB Atlas, Auth/RBAC & Security
+> - [x] **Phase 2:** AI Classification, Deterministic Waste-to-Action & Segregation Modules
+> - [x] **Phase 3:** Exchange, Schedules, Events, GIS Reports, Offline Drafts & Eco-Credits
+> - [x] **Phase 4:** Hardware-Ready IoT Ingestion, Device Provisioning & Route Optimization
+> - [x] **Phase 5:** Admin Command Center, SLA Triage, Exports & ML Evaluation Views
+> - [x] **Phase 6:** Impeccable UI Overhaul, Hardening, Full Test Pass & Release README
+
+| Synopsis Module | Status | Key Audit Findings |
+|---|---|---|
+| **AI Waste Classification (9 classes)** | `Partial` | Trained MobileNetV3-Small (`waste_model.pt`) + real `metrics.json` (1,364 samples) exist; however `aiController.js` silently falls back to filename-hash demo mode (85.5% fake confidence) and `classifier.py` has a color-stats demo fallback. |
+| **Waste-to-Action Engine** | `Partial` | Rule logic is duplicated across `aiController.js` and `recommendationController.js`; hardcodes unverified `"SIDCO Rangreth E-Waste Depot"`. |
+| **Resource Exchange & Composting** | `Partial` | Exchange publicly leaks owner `email`/`phone`; composting lacks explicit food/animal-feed safety disclaimer and dynamic reward point lookup. |
+| **Colour-Coded Segregation Guide** | `Implemented` | `/bins` page covers Green/Blue/Black/Separate Hazardous & E-Waste streams aligned with proposal §5.5. |
+| **Schedules, On-Demand & Event Collection** | `Partial` | Models and CRUD exist; needs stricter validation, SLA metadata, and role-scoped action queues. |
+| **GPS Vehicle Tracking & Route Optimization** | `Broken/Duplicate` | `trackingController.js` writes `lastPing` instead of schema field `lastLocationUpdate`; `routeController.js` adds 5 demo bins and fabricates a hardcoded `28.4%` savings instead of real baseline vs optimized comparison. |
+| **Open-Dumping Reporting & GIS Hotspots** | `Partial` | `GET /api/v1/reports` leaks citizen `email` publicly; `DumpingReport` schema lacks `adminNotes`, `slaDueAt`, `escalated`; missing duplicate/near-location warning and offline draft queue. |
+| **Eco-Credits & Waste Diversion Score** | `Broken/Duplicate` | `creditController.js` queries `creatorId` instead of `ownerId` (returning 0 kg diversion); wallet tier thresholds (`500/1500/3000`) conflict with `User.js` (`100/250/500`); AI scan awards credits even on fallback. |
+| **Hardware-Ready IoT Smart Bins** | `Partial` | `iotController.js` skips token check if `X-Device-Token` header is omitted; `SmartBin.js` stores plaintext `deviceToken`; missing `gasPpm`, optional GPS, calibration metadata, Arduino snippet provisioning, and clean opt-in simulator. |
+| **Admin Dashboard & Evaluation Views** | `Partial` | Admin tabs use hardcoded light-mode classes; missing dedicated Dumping Report triage tab, CSV export, and real ML evaluation/confusion-matrix UI from `metrics.json`. |
+| **Auth, RBAC, Config & Zero Demo Data** | `Partial` | Hardcoded `JWT_SECRET` fallbacks in 3 files; silent in-memory MongoDB fallback in `db.js`; missing global API rate limiting and fail-fast env validator; `seedDatabase.js` still contains hardcoded demo accounts/passwords. |
+| **AI/ML & Route Evaluation** | `Partial` | Real `metrics.json`, confusion matrix, and training curves exist on disk, but `ai-service/src/main.py` has hardcoded fallback metrics when file is absent and no admin evaluation endpoint/UI exists. |
+
+---
+
+## How to Run Locally (Service by Service)
+
+Use `npm run env:check` from the repo root first to verify required environment variables without printing any secret values.
+
+| Service | Folder | Install | Start Command | URL / Port | Required? |
+|---|---|---|---|---|---|
+| **Backend / API** | `backend/` | `npm install` | `npm run dev` (or `npm start`) | `http://localhost:5000` • Health: `/api/v1/health` | **Required** (needs MongoDB Atlas `MONGODB_URI`) |
+| **Frontend (React + Vite)** | `frontend/` | `npm install` | `npm run dev` (build: `npm run build`) | `http://localhost:5173` | **Required** |
+| **AI Inference Service (FastAPI)** | `ai-service/` | `python -m venv venv && .\venv\Scripts\activate && pip install -r requirements.txt` | `uvicorn src.main:app --host 127.0.0.1 --port 8000` (or root `npm run dev:ai`) | `http://127.0.0.1:8000` • Docs: `/docs` | **Required for AI Scan** (manual fallback available if stopped) |
+| **Opt-in ESP32 Telemetry Simulator** | repo root | *(none)* | `npm run simulate:esp32 -- --bin <BIN_ID> --token <DEVICE_TOKEN> --count 5` | Posts to `POST /api/v1/iot/telemetry` | **Optional** (QA only before physical ESP32 hardware arrives) |
+
+> **One-command option (starts Backend + Frontend + AI together):**
+> ```bash
+> npm run env:check
+> npm run dev
+> ```
+
+### Env-Driven Superadmin / Admin Rotation (Single Source of Truth)
+* Set **`SUPERADMIN_EMAIL`** (legacy alias `SUPER_ADMIN_EMAIL` is also accepted) in `.env` / `backend/.env` to designate the primary `SUPER_ADMIN`.
+* Optionally set comma-separated **`ADMIN_EMAILS`** (e.g., `admin1@example.org,admin2@example.org`) to grant `ADMIN` access.
+* `resolveEffectiveRole()` in `backend/src/config/env.js` is enforced in `authMiddleware.js` (`protect`, `authorize`, `requireRole`) and during staff OTP login/verification; any change is synced and recorded in `AuditLog`.
+* To rotate the Super Admin: update `SUPERADMIN_EMAIL`, restart the backend, and sign in via OTP with the new email (old role changes are audit-logged; update/demote the previous account via Super Admin Governance if needed).
+
+### Addendum Changelog (CW Brand, Theme Overhaul & Hygiene)
+* **Pruned Dead Files:** Removed superseded `ai-service/train.py`, unauthenticated legacy `iot/simulator/fleet_simulator.js`, and `iot/simulator/README.md` (removed `dev:simulator` script from root `package.json`).
+* **Global `CW` Monogram Brand Mark:** Replaced droplet SVG logo, favicon (`frontend/public/clear-waste-icon.svg`), and decorative `Sparkles` icons across 10 frontend files with the crisp geometric **`CW`** monogram (`BrandLogo.jsx`) and semantic icons.
+* **Theme Overhaul (Impeccable):** Replaced flat white-on-white light mode and muddy/neon dark halos with CSS custom properties (`--cw-bg`, `--cw-surface`, `--cw-surface-alt`, `--cw-border`, `--cw-ink`, `--cw-ink-muted`, `--cw-accent`) in `frontend/src/index.css` (`#EEF3F0`/`#FFFFFF` in light mode, `#0B1117`/`#121A23` obsidian-slate in dark mode). Replaced continuous canvas particle loop with lightweight radial CSS washes in `ParticleBackground.jsx`.
+* **Operational Hardening:** Added `ErrorBoundary.jsx` around app routes, wired `VITE_API_URL` in `frontend/src/services/api.js`, and added `npm run env:check` (`scripts/check-env.mjs`).
 
 ---
 
@@ -503,6 +563,33 @@ Deploy the `ai-service/` folder as a standalone web service:
 
 ## 10. IoT Hardware & Embedded Firmware
 
+### Hardware-Ready REST & MQTT Bridge Contract (No Hardware Required Yet)
+
+Every physical ESP32/ESP8266 smart bin must be provisioned from **Admin Hub → Smart Bins**, which stores only the SHA-256 hash of its one-time device token (`deviceTokenHash`) and outputs a copyable Arduino/ESP32 snippet.
+
+* **REST Ingestion:** `POST /api/v1/iot/telemetry`
+* **Mandatory Auth Header:** `X-Device-Token: <one-time-token>` (requests without a valid token are rejected with `401 Unauthorized`).
+* **Token Rotation:** `POST /api/v1/iot/bins/:id/rotate-token` (Admin/Super Admin).
+* **MQTT Bridge Topic Convention:** `clearwaste/bins/<BIN_ID>/telemetry` (bridge forwards JSON payload directly to the REST endpoint with `X-Device-Token`).
+* **Validated JSON Payload:**
+  ```json
+  {
+    "binId": "BIN_SRG_01",
+    "rawDistanceCm": 22.5,
+    "weightKg": 14.2,
+    "temperatureC": 19.8,
+    "gasPpm": 110,
+    "batteryPercent": 96,
+    "lat": 34.0837,
+    "lng": 74.7973,
+    "timestamp": "2026-12-22T07:00:00Z"
+  }
+  ```
+* **Opt-In Local QA Simulator (Never auto-mounted in production):**
+  ```bash
+  npm run simulate:esp32 -- --bin <BIN_ID> --token <DEVICE_TOKEN> --count 5 --interval 3000
+  ```
+
 ### Hardware Specifications
 * **Microcontroller:** ESP32-WROOM-32 (Dual-core Xtensa 32-bit LX6 @ 240MHz, 520 KB SRAM, Wi-Fi 802.11 b/g/n).
 * **Fill Level Sensor:** HC-SR04 Ultrasonic Ranging Module ($2\text{ cm} - 400\text{ cm}$ range, $\pm 3\text{ mm}$ accuracy).
@@ -630,8 +717,14 @@ npm run build
 
 ## 14. Troubleshooting & Frequently Asked Questions (FAQ)
 
+### Known Limitations & Security Safeguards
+* **Zero Demo Data / No Silent Fallbacks:** Demo seeding (`backend/src/seeds/seedDatabase.js`) is disabled; `db.js` fails fast when `MONGODB_URI` is missing or unreachable (explicit `MONGO_URI=memory` opt-in only for ephemeral testing); `aiController.js` and `classifier.py` return honest `503` errors rather than fake predictions when the model/service is unavailable.
+* **Privacy & Safety:** Public `/api/v1/reports` and `/api/v1/exchange/listings` strip citizen email/phone PII; open-dumping hotspots never perform individual identification; waste-to-action and composting guidance never automatically recommend waste as human food or animal feed.
+* **Route Estimates:** Route optimization compares a real unoptimized ID-order baseline against Nearest-Neighbor + 2-Opt using Haversine distances and explicitly labels savings as simulated estimates (`isEstimate: true`).
+* **Strict Env Validation:** `backend/src/config/env.js` removes hardcoded `JWT_SECRET` fallbacks and validates required env variables on server startup.
+
 ### Q1: I don't have MongoDB installed locally. Will the project run?
-**Yes!** If no MongoDB Atlas connection string is provided in `backend/.env`, the system automatically starts an in-memory MongoDB instance (`mongodb-memory-server`).
+**MongoDB Atlas is required for real persistence.** Configure `MONGODB_URI` in `.env` or `backend/.env`. (For isolated automated Jest tests, `NODE_ENV=test` uses `mongodb-memory-server` automatically; if you explicitly need an ephemeral local session without Atlas, set `MONGO_URI=memory`.)
 
 ### Q2: How do I test registration or staff login if I haven't configured SMTP?
 When SMTP credentials are not configured, the backend logs all generated 6-digit OTP codes directly to the terminal console in real-time:

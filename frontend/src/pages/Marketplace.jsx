@@ -9,7 +9,6 @@ import {
   Filter, 
   Plus, 
   Minus, 
-  Sparkles, 
   ArrowRight, 
   Truck, 
   ShieldCheck, 

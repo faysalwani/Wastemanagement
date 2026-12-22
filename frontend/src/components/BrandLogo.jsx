@@ -1,11 +1,8 @@
 import React from 'react';
 
 /**
- * Reusable Clear Waste Brand Logo & Wordmark
- * Matches the Clear Waste visual identity:
- * - Soft green rounded container (#E5F4E8) / deep navy container with subtle neon emerald outline
- * - Primary green leaf-drop mark (#21834A / #22C55E) with clean checkmark and base curve
- * - Wordmark "Clear Waste" + optional tagline "Smarter waste. Cleaner communities."
+ * Clear Waste (CW) Monogram Brand Mark
+ * Clean geometric CW monogram badge supporting both light and dark surfaces.
  */
 export function BrandMark({ className = 'w-10 h-10' }) {
   return (
@@ -13,33 +10,37 @@ export function BrandMark({ className = 'w-10 h-10' }) {
       viewBox="0 0 64 64"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
-      className={`${className} flex-shrink-0 transition-transform duration-300 hover:scale-105`}
-      aria-hidden="true"
+      className={`${className} flex-shrink-0`}
+      role="img"
+      aria-label="Clear Waste monogram logo"
     >
       <rect
         width="64"
         height="64"
-        rx="16"
-        className="fill-[#E5F4E8] dark:fill-[#101B30] stroke-transparent dark:stroke-emerald-500/30"
-        strokeWidth="1.5"
+        rx="14"
+        className="fill-[#146C3B] dark:fill-[#1B7F46]"
       />
-      <path
-        d="M32 11C32 11 17 26.5 17 37.5C17 45.7843 23.7157 52.5 32 52.5C40.2843 52.5 47 45.7843 47 37.5C47 26.5 32 11 32 11Z"
-        className="fill-[#21834A] dark:fill-[#22C55E]"
+      <rect
+        x="1"
+        y="1"
+        width="62"
+        height="62"
+        rx="13"
+        className="stroke-[#0E522C] dark:stroke-[#22C55E]/50"
+        strokeWidth="2"
       />
-      <path
-        d="M25.5 37.5L30 42L39.5 32.5"
-        stroke="#FFFFFF"
-        strokeWidth="3.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M16 54.5C21 57.5 43 57.5 48 54.5"
-        className="stroke-[#21834A] dark:stroke-[#22C55E]"
-        strokeWidth="2.75"
-        strokeLinecap="round"
-      />
+      <text
+        x="32"
+        y="40.5"
+        textAnchor="middle"
+        fill="#FFFFFF"
+        fontFamily="'Instrument Sans', system-ui, -apple-system, sans-serif"
+        fontWeight="700"
+        fontSize="24"
+        letterSpacing="-0.04em"
+      >
+        CW
+      </text>
     </svg>
   );
 }
@@ -59,16 +60,16 @@ export default function BrandLogo({
       : 'text-lg sm:text-xl';
 
   return (
-    <div className={`inline-flex items-center gap-3 ${className}`}>
+    <div className={`inline-flex items-center gap-2.5 ${className}`}>
       <BrandMark className={markSize} />
       <div className="flex flex-col justify-center text-left">
         <span
-          className={`font-bold tracking-tight text-[#21834A] dark:text-[#F8FAFC] leading-tight ${titleSize}`}
+          className={`font-bold tracking-tight text-[var(--cw-ink)] leading-tight ${titleSize}`}
         >
           Clear Waste
         </span>
         {showTagline && (
-          <span className="text-xs text-[#526356] dark:text-[#A8B5C8] font-normal leading-tight mt-0.5 whitespace-nowrap">
+          <span className="text-xs text-[var(--cw-ink-muted)] font-normal leading-tight mt-0.5 whitespace-nowrap">
             Smarter waste. Cleaner communities.
           </span>
         )}

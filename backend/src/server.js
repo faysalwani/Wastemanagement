@@ -1,14 +1,25 @@
 const express = require('express');
 const http = require('http');
 const path = require('path');
+const fs = require('fs');
 const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const dotenv = require('dotenv');
+const mongoose = require('mongoose');
+const rateLimit = require('express-rate-limit');
 const { Server } = require('socket.io');
 
-// Load environment variables
-dotenv.config();
+// Load root .env first (single source of truth), then fill any missing keys from backend/.env
+const rootEnvPath = path.resolve(__dirname, '../../.env');
+const backendEnvPath = path.resolve(__dirname, '../.env');
+if (fs.existsSync(rootEnvPath)) {
+  dotenv.config({ path: rootEnvPath });
+}
+if (fs.existsSync(backendEnvPath)) {
+  dotenv.config({ path: backendEnvPath });
+}
+const { validateEnv } = require('./config/env');
 
 const { connectDB } = require('./config/db');
 const { initSockets } = require('./sockets/socketHandler');
@@ -42,6 +53,20 @@ if (process.env.NODE_ENV === 'development') {
   app.use(morgan('dev'));
 }
 
+// Baseline API rate limiting (skipped in automated test env)
+const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => process.env.NODE_ENV === 'test',
+  message: {
+    success: false,
+    error: { code: 429, message: 'Too many requests. Please slow down and try again shortly.' },
+  },
+});
+app.use('/api/v1', apiLimiter);
+
 // Serve uploaded static assets
 const uploadDir = path.join(__dirname, '..', process.env.UPLOAD_DIR || 'uploads');
 app.use('/uploads', express.static(uploadDir));
@@ -61,23 +86,24 @@ app.get('/', (req, res) => {
   });
 });
 
-// System Health Check Endpoint
+// System Health Check Endpoint (reflects live database connection state)
 app.get('/api/v1/health', (req, res) => {
-  res.status(200).json({
-    success: true,
-    status: 'HEALTHY',
-    system: 'Smart Waste Management & Resource Recovery Platform',
+  const dbReadyState = mongoose.connection.readyState; // 1 = connected
+  const dbStatusMap = { 0: 'DISCONNECTED', 1: 'CONNECTED', 2: 'CONNECTING', 3: 'DISCONNECTING' };
+  const isHealthy = dbReadyState === 1;
+
+  res.status(isHealthy ? 200 : 503).json({
+    success: isHealthy,
+    status: isHealthy ? 'HEALTHY' : 'DEGRADED',
+    system: 'Clear Waste — Smart Waste Management & Resource Recovery Platform',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
     environment: process.env.NODE_ENV || 'development',
-    features: {
-      aiClassification: 'Ready',
-      iotSmartBins: 'Active',
-      routeOptimization: 'Active',
-      gisHotspots: 'Active',
-      p2pResourceExchange: 'Active',
-      ecoCredits: 'Active'
-    }
+    database: {
+      status: dbStatusMap[dbReadyState] || 'UNKNOWN',
+      connected: isHealthy,
+    },
+    aiServiceUrlConfigured: Boolean(process.env.AI_SERVICE_URL),
   });
 });
 
@@ -159,6 +185,15 @@ const PORT = process.env.PORT || 5000;
 const { bootstrapSuperAdmin } = require('./utils/bootstrap');
 
 if (require.main === module) {
+  const envCheck = validateEnv();
+  if (envCheck.warnings.length > 0) {
+    envCheck.warnings.forEach((w) => console.warn(`[Config Warning] ${w}`));
+  }
+  if (!envCheck.ok) {
+    envCheck.errors.forEach((e) => console.error(`[Config Error] ${e}`));
+    process.exit(1);
+  }
+
   connectDB().then(async () => {
     // Run automated bootstrap for initial Super Admin
     try {
@@ -169,10 +204,11 @@ if (require.main === module) {
 
     server.listen(PORT, () => {
       console.log(`=======================================================`);
-      console.log(`🚀 Smart Waste Management Platform Gateway Online`);
-      console.log(`📡 Server Port: http://localhost:${PORT}`);
-      console.log(`🩺 Health API: http://localhost:${PORT}/api/v1/health`);
-      console.log(`🔌 WebSocket: ws://localhost:${PORT}`);
+      console.log(`Clear Waste Platform Gateway Online`);
+      console.log(`Server Port: http://localhost:${PORT}`);
+      console.log(`Health API:  http://localhost:${PORT}/api/v1/health`);
+      console.log(`OpenAPI:     http://localhost:${PORT}/api-docs`);
+      console.log(`WebSocket:   ws://localhost:${PORT}`);
       console.log(`=======================================================`);
     });
   });

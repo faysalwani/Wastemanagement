@@ -8,7 +8,6 @@ import {
   CheckCircle, 
   Clock, 
   User, 
-  Sparkles, 
   X, 
   Upload, 
   AlertCircle,

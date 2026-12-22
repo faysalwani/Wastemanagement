@@ -1,5 +1,64 @@
-const { DumpingReport, User, EcoCreditTransaction, Notification } = require('../models');
+const {
+  DumpingReport,
+  User,
+  EcoCreditTransaction,
+  Notification,
+  SystemSetting,
+  AuditLog,
+} = require('../models');
 const { getIO } = require('../sockets/socketHandler');
+
+const SLA_HOURS_BY_SEVERITY = {
+  CRITICAL: 12,
+  HIGH: 24,
+  MEDIUM: 72,
+  LOW: 120,
+};
+
+function computeSlaDueAt(severity) {
+  const hours = SLA_HOURS_BY_SEVERITY[severity] || 72;
+  return new Date(Date.now() + hours * 60 * 60 * 1000);
+}
+
+// @desc    Check for nearby open dumping reports (duplicate warning before submitting)
+// @route   GET /api/v1/reports/nearby?lng=74.8&lat=34.08&radiusMeters=150
+// @access  Public (returns anonymized summaries only — no PII)
+exports.checkNearbyReports = async (req, res, next) => {
+  try {
+    const lng = parseFloat(req.query.lng);
+    const lat = parseFloat(req.query.lat);
+    const radiusMeters = Math.min(2000, Math.max(25, parseFloat(req.query.radiusMeters) || 150));
+
+    if (Number.isNaN(lng) || Number.isNaN(lat)) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 400, message: 'Valid numeric lng and lat query parameters are required.' },
+      });
+    }
+
+    const nearby = await DumpingReport.find({
+      status: { $nin: ['RESOLVED', 'REJECTED'] },
+      location: {
+        $near: {
+          $geometry: { type: 'Point', coordinates: [lng, lat] },
+          $maxDistance: radiusMeters,
+        },
+      },
+    })
+      .select('wardName address wasteCategory severity status createdAt location')
+      .limit(5);
+
+    res.status(200).json({
+      success: true,
+      radiusMeters,
+      count: nearby.length,
+      hasPossibleDuplicate: nearby.length > 0,
+      data: nearby,
+    });
+  } catch (err) {
+    next(err);
+  }
+};
 
 // @desc    Submit an illicit open-dumping complaint
 // @route   POST /api/v1/reports
@@ -15,7 +74,7 @@ exports.submitReport = async (req, res, next) => {
       coordinates,
     } = req.body;
 
-    let photoUrl = req.file ? `/uploads/${req.file.filename}` : undefined;
+    const photoUrl = req.file ? `/uploads/${req.file.filename}` : null;
 
     let locationCoords = [74.7973, 34.0837];
     if (coordinates) {
@@ -26,15 +85,26 @@ exports.submitReport = async (req, res, next) => {
           locationCoords = coordinates.split(',').map((n) => parseFloat(n.trim()));
         }
       } else if (Array.isArray(coordinates)) {
-        locationCoords = coordinates;
+        locationCoords = coordinates.map((n) => parseFloat(n));
       }
     } else if (req.user.location?.coordinates) {
       locationCoords = req.user.location.coordinates;
     }
 
+    if (
+      !Array.isArray(locationCoords) ||
+      locationCoords.length !== 2 ||
+      locationCoords.some((n) => Number.isNaN(n))
+    ) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 400, message: 'Invalid coordinates. Expected [longitude, latitude].' },
+      });
+    }
+
     const report = await DumpingReport.create({
       citizenId: req.user.id,
-      photoUrl: photoUrl || '/uploads/default_dump.jpg',
+      photoUrl,
       location: {
         type: 'Point',
         coordinates: locationCoords,
@@ -45,9 +115,9 @@ exports.submitReport = async (req, res, next) => {
       severity,
       description: description ? description.trim() : 'Open waste dumping report',
       status: 'SUBMITTED',
+      slaDueAt: computeSlaDueAt(severity),
     });
 
-    // Notify municipal admins in real-time
     try {
       const io = getIO();
       io.to('admin_room').emit('new_dumping_report', {
@@ -56,10 +126,11 @@ exports.submitReport = async (req, res, next) => {
         severity: report.severity,
         wasteCategory: report.wasteCategory,
         location: report.location,
+        slaDueAt: report.slaDueAt,
         submittedAt: report.createdAt,
       });
     } catch {
-      // Ignore if socket not ready
+      // Socket not ready
     }
 
     res.status(201).json({
@@ -72,9 +143,9 @@ exports.submitReport = async (req, res, next) => {
   }
 };
 
-// @desc    Get all dumping reports with status, ward, and severity filters
+// @desc    Get dumping reports (anonymized for public; full details for Admin/Super Admin)
 // @route   GET /api/v1/reports
-// @access  Public
+// @access  Public (PII stripped unless Admin)
 exports.getReports = async (req, res, next) => {
   try {
     const { wardName, status, severity } = req.query;
@@ -84,15 +155,30 @@ exports.getReports = async (req, res, next) => {
     if (status) query.status = status;
     if (severity) query.severity = severity;
 
-    const reports = await DumpingReport.find(query)
-      .populate('citizenId', 'name email wardName')
-      .sort({ createdAt: -1 })
-      .limit(100);
+    const isAdmin = req.user && (req.user.role === 'ADMIN' || req.user.role === 'SUPER_ADMIN');
+    let reportQuery = DumpingReport.find(query).sort({ createdAt: -1 }).limit(100);
+
+    if (isAdmin) {
+      reportQuery = reportQuery.populate('citizenId', 'name email wardName');
+    } else {
+      reportQuery = reportQuery.select('-citizenId -adminNotes');
+    }
+
+    const reports = await reportQuery;
+    const now = Date.now();
+    const enriched = reports.map((r) => {
+      const obj = r.toObject();
+      const isOverdue =
+        obj.slaDueAt &&
+        !['RESOLVED', 'REJECTED'].includes(obj.status) &&
+        new Date(obj.slaDueAt).getTime() < now;
+      return { ...obj, isOverdue };
+    });
 
     res.status(200).json({
       success: true,
-      count: reports.length,
-      data: reports,
+      count: enriched.length,
+      data: enriched,
     });
   } catch (err) {
     next(err);
@@ -104,9 +190,7 @@ exports.getReports = async (req, res, next) => {
 // @access  Private (Citizen)
 exports.getMyReports = async (req, res, next) => {
   try {
-    const reports = await DumpingReport.find({ citizenId: req.user.id })
-      .sort({ createdAt: -1 });
-
+    const reports = await DumpingReport.find({ citizenId: req.user.id }).sort({ createdAt: -1 });
     res.status(200).json({
       success: true,
       count: reports.length,
@@ -122,9 +206,8 @@ exports.getMyReports = async (req, res, next) => {
 // @access  Public
 exports.getHotspots = async (req, res, next) => {
   try {
-    const reports = await DumpingReport.find({ status: { $ne: 'RESOLVED' } });
+    const reports = await DumpingReport.find({ status: { $nin: ['RESOLVED', 'REJECTED'] } });
 
-    // Simple, deterministic DBSCAN-like spatial clustering for radius = 250m (~0.0025 degrees)
     const CLUSTER_RADIUS_DEG = 0.003;
     const hotspots = [];
     const visited = new Set();
@@ -150,9 +233,7 @@ exports.getHotspots = async (req, res, next) => {
         }
       }
 
-      // Hotspot definition: 2 or more reports within spatial cluster radius
       if (clusterMembers.length >= 2) {
-        // Compute cluster centroid
         const avgLng =
           clusterMembers.reduce((sum, r) => sum + r.location.coordinates[0], 0) /
           clusterMembers.length;
@@ -184,6 +265,10 @@ exports.getHotspots = async (req, res, next) => {
       success: true,
       count: hotspots.length,
       clusterThresholdMeters: 250,
+      note:
+        hotspots.length === 0
+          ? 'Insufficient recurring reports within 250m to identify hotspots.'
+          : 'Clusters reflect submitted report coordinates only; no individual identification is performed.',
       data: hotspots,
     });
   } catch (err) {
@@ -191,12 +276,12 @@ exports.getHotspots = async (req, res, next) => {
   }
 };
 
-// @desc    Admin: Verify, assign, or resolve complaint & award +50 eco-credits
+// @desc    Admin: Verify, assign, escalate, or resolve complaint & award dynamic Eco-Credits
 // @route   PATCH /api/v1/reports/:id/verify
-// @access  Private (Admin)
+// @access  Private (Admin, Super Admin)
 exports.verifyReport = async (req, res, next) => {
   try {
-    const { status, adminNotes } = req.body;
+    const { status, adminNotes, escalated } = req.body;
     const report = await DumpingReport.findById(req.params.id);
 
     if (!report) {
@@ -208,50 +293,84 @@ exports.verifyReport = async (req, res, next) => {
 
     const previousStatus = report.status;
     if (status) report.status = status;
-    if (adminNotes) report.adminNotes = adminNotes;
-    if (status === 'RESOLVED') report.resolvedAt = new Date();
+    if (adminNotes !== undefined) report.adminNotes = String(adminNotes).trim();
+    if (escalated !== undefined) report.escalated = Boolean(escalated);
+    if (status === 'VERIFIED') {
+      report.verifiedAt = new Date();
+      report.verifiedBy = req.user.id;
+    }
+    if (status === 'RESOLVED') {
+      report.resolvedAt = new Date();
+    }
 
     await report.save();
 
-    // Award +50 Eco-Credits when report transitions to VERIFIED or RESOLVED
+    // Audit trail for status transitions
+    try {
+      await AuditLog.create({
+        performedBy: req.user.id,
+        action: 'DUMPING_REPORT_STATUS_UPDATED',
+        previousValue: previousStatus,
+        newValue: report.status,
+        reason: adminNotes || `Report ${report._id} updated by admin`,
+        ipAddress: req.ip || '127.0.0.1',
+      });
+    } catch {
+      // Do not fail report transition on audit log error
+    }
+
+    // Award dynamic Eco-Credits idempotently when transitioning to VERIFIED or RESOLVED
     let creditsAwarded = 0;
     if (
       (status === 'VERIFIED' || status === 'RESOLVED') &&
       previousStatus !== 'VERIFIED' &&
       previousStatus !== 'RESOLVED'
     ) {
-      const targetCitizenId = report.citizenId || report.reportedById;
+      const targetCitizenId = report.citizenId;
       const idempotencyKey = `VERIFIED_REPORT_${report._id}_${targetCitizenId}`;
       const existingTx = await EcoCreditTransaction.findOne({ idempotencyKey });
 
       if (!existingTx && targetCitizenId) {
-        creditsAwarded = 50;
-        const citizen = await User.findByIdAndUpdate(
-          targetCitizenId,
-          { $inc: { ecoCredits: creditsAwarded } },
-          { new: true }
-        );
-        if (citizen) {
-          citizen.updateTier();
-          await citizen.save();
+        const config = await SystemSetting.findOne({ key: 'DEFAULT_REWARD_CONFIG' });
+        const rewardPoints =
+          config && typeof config.dumpingReportPoints === 'number'
+            ? config.dumpingReportPoints
+            : 50;
 
-          await EcoCreditTransaction.create({
-            userId: targetCitizenId,
-            activityType: 'VERIFIED_DUMPING_REPORT',
-            creditsEarned: creditsAwarded,
-            referenceId: report._id.toString(),
-            idempotencyKey,
-            balanceAfter: citizen.ecoCredits,
-            description: `Citizen reward for verified illicit dumping report in ${report.wardName}`,
-          });
+        if (rewardPoints > 0) {
+          creditsAwarded = rewardPoints;
+          const citizen = await User.findByIdAndUpdate(
+            targetCitizenId,
+            { $inc: { ecoCredits: creditsAwarded } },
+            { new: true }
+          );
+          if (citizen) {
+            citizen.updateTier();
+            await citizen.save();
 
-          await Notification.create({
-            userId: targetCitizenId,
-            type: 'REPORT_VERIFIED',
-            title: 'Dumping Complaint Verified! 🌟',
-            message: `Municipal authorities verified your dumping report. +${creditsAwarded} Eco-Credits added to your account!`,
-            data: { reportId: report._id, creditsAwarded },
-          });
+            await EcoCreditTransaction.create({
+              userId: targetCitizenId,
+              activityType: 'VERIFIED_DUMPING_REPORT',
+              creditsEarned: creditsAwarded,
+              amount: creditsAwarded,
+              referenceType: 'REPORT',
+              referenceId: report._id.toString(),
+              idempotencyKey,
+              balanceAfter: citizen.ecoCredits,
+              description: `Citizen reward for verified dumping report in ${report.wardName}`,
+            });
+
+            report.ecoCreditsAwarded = true;
+            await report.save();
+
+            await Notification.create({
+              userId: targetCitizenId,
+              type: 'REPORT_VERIFIED',
+              title: 'Dumping Report Verified',
+              message: `Municipal authorities verified your dumping report. +${creditsAwarded} Eco-Credits added to your account.`,
+              data: { reportId: report._id, creditsAwarded },
+            });
+          }
         }
       }
     }

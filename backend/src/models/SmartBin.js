@@ -79,6 +79,36 @@ const SmartBinSchema = new mongoose.Schema(
       type: Number,
       default: 20,
     },
+    currentGasPpm: {
+      type: Number,
+      default: null,
+      min: 0,
+    },
+    hardwareType: {
+      type: String,
+      enum: ['ESP32', 'ESP8266'],
+      default: 'ESP32',
+    },
+    serialNumber: {
+      type: String,
+      trim: true,
+      default: null,
+    },
+    hasGasSensor: {
+      type: Boolean,
+      default: false,
+    },
+    hasGps: {
+      type: Boolean,
+      default: false,
+    },
+    calibration: {
+      ultrasonicOffsetCm: { type: Number, default: 0 },
+      loadCellScaleFactor: { type: Number, default: 1 },
+      tareOffset: { type: Number, default: 0 },
+      lastCalibratedAt: { type: Date, default: null },
+      notes: { type: String, trim: true, default: '' },
+    },
     batteryPercent: {
       type: Number,
       default: 100,
@@ -94,10 +124,6 @@ const SmartBinSchema = new mongoose.Schema(
       type: Date,
       default: null,
       description: 'Timestamp of the most recent physical waste collection sweep',
-    },
-    deviceToken: {
-      type: String,
-      select: false,
     },
     deviceTokenHash: {
       type: String,
@@ -122,10 +148,9 @@ SmartBinSchema.index({ location: '2dsphere' });
 SmartBinSchema.index({ status: 1 });
 SmartBinSchema.index({ wardName: 1 });
 
-// Helper to generate a new crypto device token for the ESP32
+// Helper to generate a new crypto device token for the ESP32/ESP8266 (stores SHA-256 hash ONLY)
 SmartBinSchema.methods.generateDeviceToken = function () {
   const rawToken = crypto.randomBytes(24).toString('hex');
-  this.deviceToken = rawToken;
   this.deviceTokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
   return rawToken;
 };

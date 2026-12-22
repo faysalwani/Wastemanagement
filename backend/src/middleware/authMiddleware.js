@@ -1,5 +1,6 @@
 const jwt = require('jsonwebtoken');
-const { User } = require('../models');
+const { User, AuditLog } = require('../models');
+const { getJwtSecret, resolveEffectiveRole } = require('../config/env');
 
 // Protect routes: Verifies JWT token and attaches user to req
 const protect = async (req, res, next) => {
@@ -23,10 +24,7 @@ const protect = async (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(
-      token,
-      process.env.JWT_SECRET || 'super_secret_jwt_key_srinagar_smart_waste_2026_msc_ai'
-    );
+    const decoded = jwt.verify(token, getJwtSecret());
 
     const user = await User.findById(decoded.id);
 
@@ -65,7 +63,27 @@ const protect = async (req, res, next) => {
       });
     }
 
+    // Env-driven single source of truth for effective RBAC role
+    const effectiveRole = resolveEffectiveRole(user.email, user.role);
+    if (effectiveRole !== user.role) {
+      const previousRole = user.role;
+      user.role = effectiveRole;
+      await user.save({ validateBeforeSave: false });
+      try {
+        await AuditLog.create({
+          performedBy: user._id,
+          targetUser: user._id,
+          action: 'ROLE_CHANGE',
+          previousValue: previousRole,
+          newValue: effectiveRole,
+          reason: 'Synced effective role from SUPERADMIN_EMAIL / ADMIN_EMAILS environment configuration',
+          ipAddress: req.ip || '127.0.0.1',
+        });
+      } catch {}
+    }
+
     req.user = user;
+    req.effectiveRole = effectiveRole;
     next();
   } catch (err) {
     return res.status(401).json({
@@ -88,7 +106,7 @@ const authorize = (...roles) => {
       });
     }
 
-    const userRole = req.user.role;
+    const userRole = req.effectiveRole || resolveEffectiveRole(req.user.email, req.user.role);
 
     // Direct match
     const hasRole = roles.includes(userRole);
@@ -110,4 +128,6 @@ const authorize = (...roles) => {
   };
 };
 
-module.exports = { protect, authorize };
+const requireRole = authorize;
+
+module.exports = { protect, authorize, requireRole, resolveEffectiveRole };

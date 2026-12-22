@@ -14,7 +14,6 @@ import {
   Info,
   CheckCircle2,
   Trash2,
-  Sparkles,
   HelpCircle,
   ExternalLink,
   ShieldAlert,
@@ -71,7 +70,7 @@ const WASTE_KNOWLEDGE_BASE = {
         title: 'Regrow Fresh Greens from Scraps',
         desc: 'Place scallion (spring onion) roots, celery bottoms, or mint cuttings in shallow water on a sunny windowsill. They will sprout fresh edible greens within a week.',
         tag: 'Zero Cost Food',
-        icon: Sparkles,
+        icon: CheckCircle2,
       },
       {
         title: 'Bio-Gas Potential',
@@ -154,7 +153,7 @@ const WASTE_KNOWLEDGE_BASE = {
         title: 'Biodegradable Seed Starter Pots',
         desc: 'Fold newspaper strips or toilet paper rolls into mini seedling pots. When your seedling sprouts, plant the entire pot directly into the garden soil — roots grow right through.',
         tag: 'Zero Waste Pots',
-        icon: Sparkles,
+        icon: CheckCircle2,
       },
       {
         title: 'Home Storage & Shipping',
@@ -195,7 +194,7 @@ const WASTE_KNOWLEDGE_BASE = {
         title: 'Candle & Fairy Light Holders',
         desc: 'Turn empty salsa or jam jars into ambient candle lanterns or fairy-light bedside nightlights with simple jute string wrapping.',
         tag: 'Craft',
-        icon: Sparkles,
+        icon: CheckCircle2,
       },
       {
         title: 'Neighbourhood Share',
@@ -301,7 +300,7 @@ const WASTE_KNOWLEDGE_BASE = {
         title: 'Cushion & Pet Bed Filling',
         desc: 'Shred torn synthetic, flannel, or woollen garments into small fabric strips. Use as comfortable, washable stuffing for floor cushions or pet beds.',
         tag: 'Upcycling',
-        icon: Sparkles,
+        icon: CheckCircle2,
       },
       {
         title: 'Share Wearable Clothes with Neighbours',
@@ -464,7 +463,7 @@ export default function Scan() {
     setResult({
       predictedCategory: cat,
       confidenceLevel: 'MANUAL',
-      confidence: 1.0,
+      confidence: null,
       imageUrl: previewUrl,
     });
   };
@@ -477,7 +476,7 @@ export default function Scan() {
       {/* Header */}
       <div className="space-y-3 text-center sm:text-left">
         <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wide uppercase bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
           <span>AI Waste Assistant & Segregation Guide</span>
         </div>
         <h1 className="text-2xl sm:text-4xl font-extrabold text-[#26372B] dark:text-[#F3F6FA] tracking-tight">
@@ -697,9 +696,19 @@ export default function Scan() {
                   <Info className="w-3.5 h-3.5 text-[#21834A] dark:text-[#38D37E]" />
                   <span>Not the right material? Switch category instantly:</span>
                 </span>
-                {result.confidence && result.confidenceLevel !== 'MANUAL' && (
-                  <span className="text-[11px] font-bold text-[#526356] dark:text-slate-400">
-                    Confidence: {(result.confidence * 100).toFixed(0)}%
+                {result.confidence != null && result.confidenceLevel !== 'MANUAL' && (
+                  <span className="text-[11px] font-bold text-[#526356] dark:text-slate-400 tabular-nums">
+                    Confidence:{' '}
+                    {Math.min(
+                      100,
+                      Math.max(
+                        0,
+                        Number(result.confidence) <= 1
+                          ? Number(result.confidence) * 100
+                          : Number(result.confidence)
+                      )
+                    ).toFixed(1)}
+                    %
                   </span>
                 )}
               </div>

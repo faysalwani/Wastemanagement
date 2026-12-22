@@ -1,76 +1,191 @@
-const { SmartBin, SensorReading } = require('../models');
+const crypto = require('crypto');
+const { SmartBin, SensorReading, AuditLog } = require('../models');
 const { getIO } = require('../sockets/socketHandler');
 
-// @desc    Ingest real-time telematics from ESP32 or Virtual Fleet Simulator
+function buildProvisioningSnippet(bin, rawToken, baseUrl = 'http://<SERVER_IP>:5000') {
+  const endpoint = `${baseUrl}/api/v1/iot/telemetry`;
+  const mqttTopic = `clearwaste/bins/${bin.binId}/telemetry`;
+  const snippet = `// Clear Waste ${bin.hardwareType || 'ESP32'} Telemetry Snippet — ${bin.binId}
+// Store WIFI_PASSWORD and DEVICE_TOKEN securely in device NVS/config.h
+const char* BIN_ID       = "${bin.binId}";
+const char* API_ENDPOINT = "${endpoint}";
+const char* DEVICE_TOKEN = "${rawToken}";
+const float BIN_DEPTH_CM = ${bin.depthCm || 100}.0f;
+
+// POST JSON payload with header: X-Device-Token: <DEVICE_TOKEN>
+// { "binId": "${bin.binId}", "rawDistanceCm": 22.5, "weightKg": 14.2, "temperatureC": 19.8, "gasPpm": 110, "batteryPercent": 96 }`;
+
+  return {
+    endpoint,
+    headerName: 'X-Device-Token',
+    mqttTopic,
+    arduinoSnippet: snippet,
+  };
+}
+
+function timingSafeHexEqual(a, b) {
+  if (!a || !b || a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+  } catch {
+    return false;
+  }
+}
+
+// @desc    Ingest authenticated real-time telemetry from ESP32 / ESP8266
 // @route   POST /api/v1/iot/telemetry
-// @access  Device Authenticated (X-Device-Token)
+// @access  Device Authenticated (Mandatory X-Device-Token header)
 exports.ingestTelemetry = async (req, res, next) => {
   try {
     const rawToken = req.headers['x-device-token'];
     const effectiveBinId = req.body.binId || req.body.id;
-    const { rawDistanceCm, fill, weightKg, weight, temperatureC, temp, batteryPercent } = req.body;
+    const {
+      rawDistanceCm,
+      fillLevelPct,
+      fill,
+      weightKg,
+      weight,
+      temperatureC,
+      temp,
+      gasPpm,
+      batteryPercent,
+      lat,
+      lng,
+      timestamp,
+    } = req.body;
 
-    if (!effectiveBinId || (rawDistanceCm === undefined && fill === undefined)) {
+    if (!effectiveBinId) {
       return res.status(400).json({
         success: false,
-        error: { code: 400, message: 'Please provide binId (or id) and rawDistanceCm (or fill).' },
+        error: { code: 400, message: 'binId is required.' },
       });
     }
 
-    // Find bin
-    const bin = await SmartBin.findOne({ binId: effectiveBinId.toUpperCase() }).select('+deviceToken +deviceTokenHash');
+    const effectiveFill = fillLevelPct !== undefined ? fillLevelPct : fill;
+    if (rawDistanceCm === undefined && effectiveFill === undefined) {
+      return res.status(400).json({
+        success: false,
+        error: { code: 400, message: 'Provide rawDistanceCm or fillLevelPct.' },
+      });
+    }
 
-    if (!bin) {
+    const bin = await SmartBin.findOne({ binId: String(effectiveBinId).toUpperCase().trim() }).select(
+      '+deviceTokenHash'
+    );
+
+    if (!bin || !bin.isActive) {
       return res.status(404).json({
         success: false,
-        error: { code: 404, message: `Smart bin ${effectiveBinId} not registered in system.` },
+        error: { code: 404, message: `Smart bin ${effectiveBinId} not registered or inactive.` },
       });
     }
 
-    // Authenticate token if configured
-    if (bin.deviceTokenHash && rawToken) {
-      const computedHash = SmartBin.verifyDeviceToken(rawToken);
-      if (computedHash !== bin.deviceTokenHash && rawToken !== bin.deviceToken) {
-        return res.status(401).json({
-          success: false,
-          error: { code: 401, message: 'Invalid device authentication token.' },
-        });
-      }
+    // Mandatory device authentication (never bypass when header is omitted)
+    if (!bin.deviceTokenHash) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          code: 403,
+          message: 'Device has no provisioned API token. Rotate/generate a device token in Admin Hub.',
+        },
+      });
     }
 
-    // Calculate or assign fill percentage
+    if (!rawToken || typeof rawToken !== 'string') {
+      return res.status(401).json({
+        success: false,
+        error: { code: 401, message: 'Missing X-Device-Token authentication header.' },
+      });
+    }
+
+    const computedHash = SmartBin.verifyDeviceToken(rawToken.trim());
+    if (!timingSafeHexEqual(computedHash, bin.deviceTokenHash)) {
+      return res.status(401).json({
+        success: false,
+        error: { code: 401, message: 'Invalid X-Device-Token.' },
+      });
+    }
+
+    // Compute calibrated fill percentage
     let fillPercent;
-    if (fill !== undefined) {
-      fillPercent = Math.min(100, Math.max(0, parseFloat(fill)));
+    if (effectiveFill !== undefined) {
+      const parsedFill = Number(effectiveFill);
+      if (Number.isNaN(parsedFill) || parsedFill < 0 || parsedFill > 100) {
+        return res.status(400).json({
+          success: false,
+          error: { code: 400, message: 'fillLevelPct must be a number between 0 and 100.' },
+        });
+      }
+      fillPercent = Math.round(parsedFill);
     } else {
-      fillPercent = bin.calculateFillFromDistance(parseFloat(rawDistanceCm));
+      const parsedDist = Number(rawDistanceCm);
+      if (Number.isNaN(parsedDist) || parsedDist < 0 || parsedDist > 500) {
+        return res.status(400).json({
+          success: false,
+          error: { code: 400, message: 'rawDistanceCm must be a number between 0 and 500.' },
+        });
+      }
+      const calibratedDist = Math.max(0, parsedDist + (bin.calibration?.ultrasonicOffsetCm || 0));
+      fillPercent = bin.calculateFillFromDistance(calibratedDist);
     }
 
     const effectiveWeight = weightKg !== undefined ? weightKg : weight;
     const effectiveTemp = temperatureC !== undefined ? temperatureC : temp;
 
-    // Update bin state
     bin.currentFillPercent = fillPercent;
-    if (effectiveWeight !== undefined) bin.currentWeightKg = Math.max(0, parseFloat(effectiveWeight));
-    if (effectiveTemp !== undefined) bin.currentTemperatureC = parseFloat(effectiveTemp);
-    if (batteryPercent !== undefined) bin.batteryPercent = Math.min(100, Math.max(0, parseFloat(batteryPercent)));
+    if (effectiveWeight !== undefined) {
+      const parsedWeight = Number(effectiveWeight);
+      if (!Number.isNaN(parsedWeight) && parsedWeight >= 0 && parsedWeight <= 2000) {
+        bin.currentWeightKg = parseFloat(parsedWeight.toFixed(2));
+      }
+    }
+    if (effectiveTemp !== undefined) {
+      const parsedTemp = Number(effectiveTemp);
+      if (!Number.isNaN(parsedTemp) && parsedTemp >= -40 && parsedTemp <= 120) {
+        bin.currentTemperatureC = parseFloat(parsedTemp.toFixed(1));
+      }
+    }
+    if (gasPpm !== undefined) {
+      const parsedGas = Number(gasPpm);
+      if (!Number.isNaN(parsedGas) && parsedGas >= 0 && parsedGas <= 10000) {
+        bin.currentGasPpm = parseFloat(parsedGas.toFixed(1));
+      }
+    }
+    if (batteryPercent !== undefined) {
+      const parsedBat = Number(batteryPercent);
+      if (!Number.isNaN(parsedBat) && parsedBat >= 0 && parsedBat <= 100) {
+        bin.batteryPercent = Math.round(parsedBat);
+      }
+    }
+
+    let readingLocation = undefined;
+    if (lat !== undefined && lng !== undefined) {
+      const parsedLat = Number(lat);
+      const parsedLng = Number(lng);
+      if (!Number.isNaN(parsedLat) && !Number.isNaN(parsedLng) && Math.abs(parsedLat) <= 90 && Math.abs(parsedLng) <= 180) {
+        bin.location = { type: 'Point', coordinates: [parsedLng, parsedLat] };
+        readingLocation = { type: 'Point', coordinates: [parsedLng, parsedLat] };
+      }
+    }
 
     bin.lastSeen = new Date();
     bin.updateOperationalStatus();
     await bin.save();
 
-    // Log time-series sensor reading
-    const reading = await SensorReading.create({
+    const parsedDeviceTs = timestamp ? new Date(timestamp) : null;
+    await SensorReading.create({
       binId: bin.binId,
       fillPercent,
-      rawDistanceCm: parseFloat(rawDistanceCm),
+      rawDistanceCm: rawDistanceCm !== undefined ? Number(rawDistanceCm) : null,
       weightKg: bin.currentWeightKg,
       temperatureC: bin.currentTemperatureC,
+      gasPpm: bin.currentGasPpm,
       batteryPercent: bin.batteryPercent,
+      ...(readingLocation ? { location: readingLocation } : {}),
+      deviceTimestamp: parsedDeviceTs && !Number.isNaN(parsedDeviceTs.getTime()) ? parsedDeviceTs : null,
       recordedAt: new Date(),
     });
 
-    // Broadcast real-time telemetry update over WebSocket
     try {
       const io = getIO();
       io.emit('smartbin_telemetry_updated', {
@@ -80,12 +195,13 @@ exports.ingestTelemetry = async (req, res, next) => {
         fillPercent: bin.currentFillPercent,
         weightKg: bin.currentWeightKg,
         temperatureC: bin.currentTemperatureC,
+        gasPpm: bin.currentGasPpm,
         batteryPercent: bin.batteryPercent,
         status: bin.status,
         location: bin.location,
         lastSeen: bin.lastSeen,
       });
-    } catch (wsErr) {
+    } catch {
       // Ignore if socket not ready
     }
 
@@ -95,6 +211,8 @@ exports.ingestTelemetry = async (req, res, next) => {
       data: {
         binId: bin.binId,
         fillPercent,
+        weightKg: bin.currentWeightKg,
+        gasPpm: bin.currentGasPpm,
         status: bin.status,
         timestamp: bin.lastSeen,
       },
@@ -104,7 +222,7 @@ exports.ingestTelemetry = async (req, res, next) => {
   }
 };
 
-// @desc    Get all smart bins with status and telemetry
+// @desc    Get all smart bins with online/stale/offline heartbeat health
 // @route   GET /api/v1/iot/bins
 // @access  Public / Admin
 exports.getBins = async (req, res, next) => {
@@ -116,11 +234,9 @@ exports.getBins = async (req, res, next) => {
     if (status) query.status = status;
 
     const bins = await SmartBin.find(query).sort({ currentFillPercent: -1 });
-
-    // Compute active online vs stale status (stale if no packet for > 15 minutes)
     const now = Date.now();
     const formatted = bins.map((b) => {
-      const diffMin = (now - new Date(b.lastSeen).getTime()) / (1000 * 60);
+      const diffMin = b.lastSeen ? (now - new Date(b.lastSeen).getTime()) / (1000 * 60) : 9999;
       let connectionStatus = 'ONLINE';
       if (diffMin > 30) connectionStatus = 'OFFLINE';
       else if (diffMin > 10) connectionStatus = 'STALE';
@@ -134,9 +250,15 @@ exports.getBins = async (req, res, next) => {
         location: b.location,
         capacityLiters: b.capacityLiters,
         depthCm: b.depthCm,
+        hardwareType: b.hardwareType || 'ESP32',
+        serialNumber: b.serialNumber,
+        hasGasSensor: b.hasGasSensor,
+        hasGps: b.hasGps,
+        calibration: b.calibration,
         currentFillPercent: b.currentFillPercent,
         currentWeightKg: b.currentWeightKg,
         currentTemperatureC: b.currentTemperatureC,
+        currentGasPpm: b.currentGasPpm,
         batteryPercent: b.batteryPercent,
         status: b.status,
         connectionStatus,
@@ -161,7 +283,7 @@ exports.getBins = async (req, res, next) => {
 exports.getBinHistory = async (req, res, next) => {
   try {
     const { binId } = req.params;
-    const limit = parseInt(req.query.limit, 10) || 30;
+    const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 30));
 
     const readings = await SensorReading.find({ binId: binId.toUpperCase() })
       .sort({ recordedAt: -1 })
@@ -171,19 +293,32 @@ exports.getBinHistory = async (req, res, next) => {
       success: true,
       binId: binId.toUpperCase(),
       count: readings.length,
-      data: readings.reverse(), // chronological order
+      data: readings.reverse(),
     });
   } catch (err) {
     next(err);
   }
 };
 
-// @desc    Admin: Register a new smart bin & generate device token
+// @desc    Admin: Register a new smart bin & return one-time token + ESP32 snippet
 // @route   POST /api/v1/iot/bins
-// @access  Private (Admin)
+// @access  Private (Admin, Super Admin)
 exports.createBin = async (req, res, next) => {
   try {
-    const { binId, name, wardName, address, coordinates, depthCm, capacityLiters } = req.body;
+    const {
+      binId,
+      name,
+      wardName,
+      address,
+      coordinates,
+      depthCm,
+      capacityLiters,
+      hardwareType,
+      serialNumber,
+      hasGasSensor,
+      hasGps,
+      calibration,
+    } = req.body;
 
     if (!binId || !name || !wardName || !coordinates) {
       return res.status(400).json({
@@ -200,15 +335,24 @@ exports.createBin = async (req, res, next) => {
       location: { type: 'Point', coordinates },
       depthCm: depthCm || 100,
       capacityLiters: capacityLiters || 240,
+      hardwareType: hardwareType === 'ESP8266' ? 'ESP8266' : 'ESP32',
+      serialNumber: serialNumber ? String(serialNumber).trim() : null,
+      hasGasSensor: Boolean(hasGasSensor),
+      hasGps: Boolean(hasGps),
+      calibration: calibration || {},
     });
 
     const rawToken = bin.generateDeviceToken();
     await bin.save();
 
+    const serverBase = `${req.protocol}://${req.get('host')}`;
+    const provisioning = buildProvisioningSnippet(bin, rawToken, serverBase);
+
     res.status(201).json({
       success: true,
-      message: 'Smart Bin provisioned successfully.',
-      deviceToken: rawToken, // Displayed once to admin for flashing onto ESP32
+      message: 'Smart Bin provisioned successfully. Store the device token securely; it is shown only once.',
+      deviceToken: rawToken,
+      provisioning,
       data: bin,
     });
   } catch (err) {
@@ -216,7 +360,45 @@ exports.createBin = async (req, res, next) => {
   }
 };
 
-// @desc    Admin: Update smart bin configuration, location, or thresholds
+// @desc    Admin: Rotate a smart bin's device API key and return fresh provisioning snippet
+// @route   POST /api/v1/iot/bins/:id/rotate-token
+// @access  Private (Admin, Super Admin)
+exports.rotateDeviceToken = async (req, res, next) => {
+  try {
+    const bin = await SmartBin.findById(req.params.id).select('+deviceTokenHash');
+    if (!bin) {
+      return res.status(404).json({
+        success: false,
+        error: { code: 404, message: 'Smart Bin not found.' },
+      });
+    }
+
+    const rawToken = bin.generateDeviceToken();
+    await bin.save();
+
+    try {
+      await AuditLog.create({
+        performedBy: req.user.id,
+        action: 'SMART_BIN_TOKEN_ROTATED',
+        newValue: bin.binId,
+        reason: 'Admin rotated hardware ingest token',
+        ipAddress: req.ip || '127.0.0.1',
+      });
+    } catch {}
+
+    const serverBase = `${req.protocol}://${req.get('host')}`;
+    res.status(200).json({
+      success: true,
+      message: 'Device token rotated. Previous token is immediately invalid.',
+      deviceToken: rawToken,
+      provisioning: buildProvisioningSnippet(bin, rawToken, serverBase),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// @desc    Admin: Update smart bin configuration, calibration, or thresholds
 // @route   PATCH /api/v1/iot/bins/:id
 // @access  Private (Admin, Super Admin)
 exports.updateBin = async (req, res, next) => {
@@ -229,7 +411,20 @@ exports.updateBin = async (req, res, next) => {
       });
     }
 
-    const { name, wardName, address, coordinates, depthCm, capacityLiters, isActive, fillThresholds } = req.body;
+    const {
+      name,
+      wardName,
+      address,
+      coordinates,
+      depthCm,
+      capacityLiters,
+      isActive,
+      fillThresholds,
+      calibration,
+      hasGasSensor,
+      hasGps,
+      serialNumber,
+    } = req.body;
 
     if (name) bin.name = name.trim();
     if (wardName) bin.wardName = wardName.trim();
@@ -238,9 +433,26 @@ exports.updateBin = async (req, res, next) => {
     if (depthCm !== undefined) bin.depthCm = parseFloat(depthCm);
     if (capacityLiters !== undefined) bin.capacityLiters = parseFloat(capacityLiters);
     if (isActive !== undefined) bin.isActive = isActive;
+    if (hasGasSensor !== undefined) bin.hasGasSensor = Boolean(hasGasSensor);
+    if (hasGps !== undefined) bin.hasGps = Boolean(hasGps);
+    if (serialNumber !== undefined) bin.serialNumber = String(serialNumber).trim();
     if (fillThresholds) {
       if (fillThresholds.warning !== undefined) bin.fillThresholds.warning = parseFloat(fillThresholds.warning);
-      if (fillThresholds.critical !== undefined) bin.fillThresholds.critical = parseFloat(fillThresholds.critical);
+      if (fillThresholds.urgent !== undefined) bin.fillThresholds.urgent = parseFloat(fillThresholds.urgent);
+      if (fillThresholds.critical !== undefined) bin.fillThresholds.urgent = parseFloat(fillThresholds.critical);
+    }
+    if (calibration && typeof calibration === 'object') {
+      if (calibration.ultrasonicOffsetCm !== undefined) {
+        bin.calibration.ultrasonicOffsetCm = parseFloat(calibration.ultrasonicOffsetCm);
+      }
+      if (calibration.loadCellScaleFactor !== undefined) {
+        bin.calibration.loadCellScaleFactor = parseFloat(calibration.loadCellScaleFactor);
+      }
+      if (calibration.tareOffset !== undefined) {
+        bin.calibration.tareOffset = parseFloat(calibration.tareOffset);
+      }
+      if (calibration.notes !== undefined) bin.calibration.notes = String(calibration.notes).trim();
+      bin.calibration.lastCalibratedAt = new Date();
     }
 
     await bin.save();
@@ -255,7 +467,7 @@ exports.updateBin = async (req, res, next) => {
   }
 };
 
-// @desc    Admin: Deactivate or delete smart bin
+// @desc    Admin: Deactivate smart bin
 // @route   DELETE /api/v1/iot/bins/:id
 // @access  Private (Admin, Super Admin)
 exports.deleteBin = async (req, res, next) => {

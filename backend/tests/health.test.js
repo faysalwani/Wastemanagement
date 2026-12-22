@@ -7,14 +7,13 @@ describe('System Health & Scaffolding Test', () => {
     await disconnectDB();
   });
 
-  it('GET /api/v1/health should return 200 OK with HEALTHY status and feature flags', async () => {
+  it('GET /api/v1/health should honestly report 503 DEGRADED when database is disconnected', async () => {
     const res = await request(app).get('/api/v1/health');
-    expect(res.statusCode).toEqual(200);
-    expect(res.body.success).toBe(true);
-    expect(res.body.status).toBe('HEALTHY');
-    expect(res.body.system).toBe('Smart Waste Management & Resource Recovery Platform');
-    expect(res.body.features.aiClassification).toBe('Ready');
-    expect(res.body.features.iotSmartBins).toBe('Active');
+    expect(res.statusCode).toEqual(503);
+    expect(res.body.success).toBe(false);
+    expect(res.body.status).toBe('DEGRADED');
+    expect(res.body.database.connected).toBe(false);
+    expect(res.body.system).toContain('Clear Waste');
   });
 
   it('GET / should return 200 OK with gateway status', async () => {

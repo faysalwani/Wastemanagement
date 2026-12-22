@@ -13,7 +13,6 @@ import {
   Info,
   MapPin,
   ArrowRight,
-  Sparkles,
 } from 'lucide-react';
 
 const BIN_DATA = [

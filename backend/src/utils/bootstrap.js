@@ -1,4 +1,5 @@
 const { User, AuditLog } = require('../models');
+const { getSuperAdminEmail } = require('../config/env');
 
 /**
  * Idempotent Initial Super Admin & Privileged Role Bootstrap
@@ -12,8 +13,11 @@ const { User, AuditLog } = require('../models');
  */
 const bootstrapSuperAdmin = async () => {
   try {
-    const rawEmail = process.env.SUPER_ADMIN_EMAIL || 'superadmin@ecocycle.local';
-    const superAdminEmail = rawEmail.toLowerCase().trim();
+    const superAdminEmail = getSuperAdminEmail();
+    if (!superAdminEmail) {
+      console.warn('[Bootstrap] SUPERADMIN_EMAIL (or SUPER_ADMIN_EMAIL) is not configured; skipping Super Admin bootstrap.');
+      return null;
+    }
 
     const existingUser = await User.findOne({ email: superAdminEmail });
 
@@ -27,8 +31,8 @@ const bootstrapSuperAdmin = async () => {
         wardName: process.env.SUPER_ADMIN_WARD || 'Lal Chowk',
         address: 'SMC Directorate, Srinagar',
         location: { type: 'Point', coordinates: [74.8080, 34.0725] },
-        ecoCredits: 1000,
-        tier: 'ECO_CHAMPION',
+        ecoCredits: 0,
+        tier: 'BRONZE',
         isActive: true,
         lastOtpVerifiedAt: new Date(),
       });

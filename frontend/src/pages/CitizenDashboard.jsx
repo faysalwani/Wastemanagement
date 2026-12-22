@@ -14,7 +14,7 @@ import {
   ScanLine,
   Package,
   Trash2,
-  Sparkles,
+  CheckCircle2,
 } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
@@ -120,7 +120,7 @@ export default function CitizenDashboard() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>{citizenUser?.wardName ? `Ward: ${citizenUser.wardName}` : 'Citizen Portal'}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-[#26372B] dark:text-[#F3F6FA] tracking-tight mt-1">

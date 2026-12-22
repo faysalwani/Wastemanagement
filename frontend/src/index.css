@@ -3,135 +3,266 @@
 @tailwind utilities;
 
 @layer base {
-  html {
-    color: #26372B;
-    background-color: #F8FAF8;
-    scroll-behavior: smooth;
+  :root {
+    --cw-bg: #EEF3F0;
+    --cw-surface: #FFFFFF;
+    --cw-surface-alt: #E5ECE8;
+    --cw-header: rgba(255, 255, 255, 0.94);
+    --cw-border: #C5D2CA;
+    --cw-border-strong: #94B09F;
+    --cw-ink: #122018;
+    --cw-ink-muted: #405549;
+    --cw-accent: #146C3B;
+    --cw-accent-hover: #105730;
+    --cw-accent-soft: #DCEEE3;
+    --cw-shadow: 0 1px 2px rgba(18, 32, 24, 0.06), 0 4px 12px rgba(18, 32, 24, 0.04);
+    --cw-shadow-hover: 0 4px 14px rgba(18, 32, 24, 0.1);
   }
 
   html.dark {
-    color: #F8FAFC;
-    background-color: #070D1B;
+    --cw-bg: #0B1117;
+    --cw-surface: #121A23;
+    --cw-surface-alt: #18232F;
+    --cw-header: rgba(11, 17, 23, 0.92);
+    --cw-border: #263445;
+    --cw-border-strong: #374A60;
+    --cw-ink: #F1F5F9;
+    --cw-ink-muted: #9EB0C3;
+    --cw-accent: #34D399;
+    --cw-accent-hover: #10B981;
+    --cw-accent-soft: rgba(16, 185, 129, 0.14);
+    --cw-shadow: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 16px rgba(0, 0, 0, 0.25);
+    --cw-shadow-hover: 0 6px 20px rgba(0, 0, 0, 0.42);
+  }
+
+  html {
+    color: var(--cw-ink);
+    background-color: var(--cw-bg);
+    scroll-behavior: smooth;
   }
 
   body {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    background-color: #F8FAF8;
-    color: #26372B;
+    font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
+    background-color: var(--cw-bg);
+    color: var(--cw-ink);
     line-height: 1.6;
     overflow-x: hidden;
   }
 
-  html.dark body {
-    background-color: #070D1B;
-    color: #F8FAFC;
-  }
-
-  /* Accessible keyboard focus indicator */
+  /* Crisp accessible keyboard focus ring */
   :focus-visible {
-    outline: 2px solid #22C55E;
+    outline: 2px solid #146C3B;
     outline-offset: 2px;
+  }
+  html.dark :focus-visible {
+    outline-color: #34D399;
   }
 }
 
-/* Reduced motion support for users who prefer minimal animation */
+/* Reduced motion: stop decorative loops while preserving interactive state feedback */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
+  .animate-pulse,
+  .animate-bounce,
+  .animate-spin,
+  .animate-ping,
+  .animate-scanPulse,
+  .animate-floatSlow,
+  .animate-shimmer {
+    animation: none !important;
+  }
+  html {
     scroll-behavior: auto !important;
   }
 }
 
-/* Subtle, clean scrollbar */
+/* Theme-aware scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 ::-webkit-scrollbar-track {
-  background: #F8FAF8;
-}
-html.dark ::-webkit-scrollbar-track {
-  background: #070D1B;
+  background: var(--cw-bg);
 }
 ::-webkit-scrollbar-thumb {
-  background: #C5D4C9;
+  background: var(--cw-border-strong);
   border-radius: 9999px;
 }
-html.dark ::-webkit-scrollbar-thumb {
-  background: #1E2C48;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: #94AC9B;
-}
-html.dark ::-webkit-scrollbar-thumb:hover {
-  background: #334155;
-}
 
-/* NeuroSleep-style Glowing Luminous Card Borders */
+/* Restrained semantic accent cards (crisp border + offset elevation, zero muddy neon halo) */
+.card-glow-green,
+.card-glow-cyan,
+.card-glow-blue,
+.card-glow-amber,
+.card-glow-rose,
+.card-glow-purple {
+  background-color: var(--cw-surface);
+  box-shadow: var(--cw-shadow);
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+}
 .card-glow-green {
-  @apply border border-emerald-500/30 dark:border-emerald-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(34,197,94,0.3)] transition-all duration-300 hover:border-emerald-400 hover:shadow-[0_0_28px_-2px_rgba(34,197,94,0.45)];
+  border: 1px solid rgba(20, 108, 59, 0.28);
+}
+.card-glow-green:hover {
+  border-color: #16A34A;
+  box-shadow: var(--cw-shadow-hover);
 }
 .card-glow-cyan {
-  @apply border border-cyan-500/30 dark:border-cyan-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(6,182,212,0.3)] transition-all duration-300 hover:border-cyan-400 hover:shadow-[0_0_28px_-2px_rgba(6,182,212,0.45)];
+  border: 1px solid rgba(8, 145, 178, 0.28);
+}
+.card-glow-cyan:hover {
+  border-color: #06B6D4;
+  box-shadow: var(--cw-shadow-hover);
 }
 .card-glow-blue {
-  @apply border border-blue-500/30 dark:border-blue-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(59,130,246,0.3)] transition-all duration-300 hover:border-blue-400 hover:shadow-[0_0_28px_-2px_rgba(59,130,246,0.45)];
+  border: 1px solid rgba(37, 99, 235, 0.28);
+}
+.card-glow-blue:hover {
+  border-color: #3B82F6;
+  box-shadow: var(--cw-shadow-hover);
 }
 .card-glow-amber {
-  @apply border border-amber-500/30 dark:border-amber-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(245,158,11,0.3)] transition-all duration-300 hover:border-amber-400 hover:shadow-[0_0_28px_-2px_rgba(245,158,11,0.45)];
+  border: 1px solid rgba(217, 119, 6, 0.3);
+}
+.card-glow-amber:hover {
+  border-color: #F59E0B;
+  box-shadow: var(--cw-shadow-hover);
 }
 .card-glow-rose {
-  @apply border border-rose-500/30 dark:border-rose-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(244,63,94,0.3)] transition-all duration-300 hover:border-rose-400 hover:shadow-[0_0_28px_-2px_rgba(244,63,94,0.45)];
+  border: 1px solid rgba(225, 29, 72, 0.28);
+}
+.card-glow-rose:hover {
+  border-color: #F43F5E;
+  box-shadow: var(--cw-shadow-hover);
 }
 .card-glow-purple {
-  @apply border border-purple-500/30 dark:border-purple-500/50 shadow-sm dark:shadow-[0_0_22px_-3px_rgba(168,85,247,0.3)] transition-all duration-300 hover:border-purple-400 hover:shadow-[0_0_28px_-2px_rgba(168,85,247,0.45)];
+  border: 1px solid rgba(124, 58, 237, 0.28);
+}
+.card-glow-purple:hover {
+  border-color: #A855F7;
+  box-shadow: var(--cw-shadow-hover);
 }
 
-/* Global Dark Theme NeuroSleep Palette Overrides */
-html.dark .bg-white {
-  background-color: #101B30;
+html.dark .card-glow-green { border-color: rgba(52, 211, 153, 0.35); }
+html.dark .card-glow-cyan { border-color: rgba(34, 211, 238, 0.35); }
+html.dark .card-glow-blue { border-color: rgba(96, 165, 250, 0.35); }
+html.dark .card-glow-amber { border-color: rgba(251, 191, 36, 0.35); }
+html.dark .card-glow-rose { border-color: rgba(251, 113, 133, 0.35); }
+html.dark .card-glow-purple { border-color: rgba(192, 132, 252, 0.35); }
+
+/* Light mode contrast & border elevation fixes for legacy Tailwind classes */
+html:not(.dark) .border-\[\#DCE6DF\] {
+  border-color: var(--cw-border);
 }
-html.dark .border-\[\#DCE6DF\] {
-  border-color: #1E2C48;
+html:not(.dark) .border-slate-200,
+html:not(.dark) .border-gray-200 {
+  border-color: var(--cw-border);
 }
-html.dark .border-slate-200,
-html.dark .border-gray-200 {
-  border-color: #1E2C48;
+html:not(.dark) .bg-\[\#F8FAF8\],
+html:not(.dark) .bg-\[\#F2F7F3\],
+html:not(.dark) .bg-slate-50 {
+  background-color: var(--cw-surface-alt);
+}
+html:not(.dark) .text-\[\#26372B\] {
+  color: var(--cw-ink);
+}
+html:not(.dark) .text-\[\#526356\],
+html:not(.dark) .text-slate-500,
+html:not(.dark) .text-slate-600 {
+  color: var(--cw-ink-muted);
+}
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]),
+html:not(.dark) select,
+html:not(.dark) textarea {
+  background-color: #FFFFFF;
+  color: var(--cw-ink);
+  border-color: var(--cw-border-strong);
+}
+
+/* Dark mode semantic overrides for legacy utility classes across all pages */
+html.dark .bg-white,
+html.dark .bg-white\/90,
+html.dark .bg-white\/85 {
+  background-color: var(--cw-surface);
 }
 html.dark .bg-\[\#F8FAF8\],
 html.dark .bg-\[\#F2F7F3\],
 html.dark .bg-slate-50,
-html.dark .bg-gray-50 {
-  background-color: #14223A;
+html.dark .bg-slate-100,
+html.dark .bg-gray-50,
+html.dark .bg-gray-100 {
+  background-color: var(--cw-surface-alt);
+}
+html.dark .border-\[\#DCE6DF\],
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-300,
+html.dark .border-gray-200 {
+  border-color: var(--cw-border);
+}
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--cw-border);
 }
 html.dark .text-\[\#26372B\],
 html.dark .text-slate-900,
-html.dark .text-gray-900 {
-  color: #F8FAFC;
+html.dark .text-slate-800,
+html.dark .text-slate-700,
+html.dark .text-gray-900,
+html.dark .text-gray-800,
+html.dark .text-gray-700 {
+  color: var(--cw-ink);
 }
 html.dark .text-\[\#526356\],
 html.dark .text-slate-600,
 html.dark .text-slate-500,
+html.dark .text-slate-400,
 html.dark .text-gray-500 {
-  color: #A8B5C8;
+  color: var(--cw-ink-muted);
+}
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+html.dark .bg-sky-50 {
+  background-color: rgba(14, 165, 233, 0.14);
+}
+html.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+html.dark .bg-purple-50 {
+  background-color: rgba(168, 85, 247, 0.14);
+}
+html.dark .text-emerald-800,
+html.dark .text-emerald-700 {
+  color: #6EE7B7;
+}
+html.dark .text-amber-800,
+html.dark .text-amber-700 {
+  color: #FCD34D;
+}
+html.dark .text-sky-800,
+html.dark .text-sky-900 {
+  color: #7DD3FC;
+}
+html.dark .text-rose-700,
+html.dark .text-rose-800 {
+  color: #FDA4AF;
 }
 html.dark input:not([type="checkbox"]):not([type="radio"]),
 html.dark select,
 html.dark textarea {
-  background-color: #14223A;
-  color: #F8FAFC;
-  border-color: #1E2C48;
+  background-color: var(--cw-surface-alt);
+  color: var(--cw-ink);
+  border-color: var(--cw-border-strong);
 }
 html.dark input::placeholder,
 html.dark textarea::placeholder {
-  color: #64748B;
+  color: #7F93A8;
 }
 
-/* Leaflet Map responsiveness */
+/* Leaflet Map container */
 .leaflet-container {
   width: 100%;
   height: 100%;

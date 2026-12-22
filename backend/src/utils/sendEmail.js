@@ -52,17 +52,22 @@ const sendEmail = async ({ email, subject, text, html, otp }) => {
     }
   }
 
-  // Development / Offline / Viva Demonstration Logger
+  // Unconfigured SMTP fallback — development console logging only (never in production)
+  if (process.env.NODE_ENV === 'production') {
+    console.error(`[SMTP Error] Email delivery is not configured in production for recipient: ${email}`);
+    return { success: false, error: 'SMTP_NOT_CONFIGURED' };
+  }
+
   console.log(`\n=============================================================`);
-  console.log(`[EMAIL DISPATCH SIMULATOR - DEV / VIVA DEMO]`);
+  console.log(`[DEV ONLY - SMTP UNCONFIGURED] Verification Email Logged`);
   console.log(`Recipient: ${email}`);
   console.log(`Subject:   ${subject}`);
   if (otp) {
-    console.log(`>>> 6-DIGIT VERIFICATION CODE: [ ${otp} ] <<<`);
+    console.log(`Verification Code: ${otp}`);
   }
   console.log(`=============================================================\n`);
 
-  return { success: true, simulated: true };
+  return { success: true, devConsoleLogged: true };
 };
 
 module.exports = sendEmail;

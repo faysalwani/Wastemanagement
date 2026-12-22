@@ -89,6 +89,98 @@ export default function Reports() {
   const [photoPreview, setPhotoPreview] = useState(null);
   const [detectingGps, setDetectingGps] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [nearbyWarning, setNearbyWarning] = useState(null);
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [drafts, setDrafts] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem('clearwaste_report_drafts') || '[]');
+    } catch {
+      return [];
+    }
+  });
+  const [syncingDrafts, setSyncingDrafts] = useState(false);
+
+  const persistDrafts = (next) => {
+    setDrafts(next);
+    try {
+      localStorage.setItem('clearwaste_report_drafts', JSON.stringify(next));
+    } catch {
+      // Ignore storage quota errors
+    }
+  };
+
+  useEffect(() => {
+    const onOnline = () => setIsOffline(false);
+    const onOffline = () => setIsOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
+  }, []);
+
+  const checkNearbyDuplicates = async (coords) => {
+    if (!coords || coords.length !== 2 || !navigator.onLine) return;
+    try {
+      const res = await api.get('/reports/nearby', {
+        params: { lng: coords[0], lat: coords[1], radiusMeters: 150 },
+      });
+      if (res.data?.success && res.data.hasPossibleDuplicate) {
+        setNearbyWarning(res.data);
+      } else {
+        setNearbyWarning(null);
+      }
+    } catch {
+      setNearbyWarning(null);
+    }
+  };
+
+  const handleSaveDraft = () => {
+    const draft = {
+      id: `draft_${Date.now()}`,
+      ...formData,
+      savedAt: new Date().toISOString(),
+    };
+    persistDrafts([draft, ...drafts]);
+    setActionSuccess('Draft saved locally on this device. Sync it when connectivity returns.');
+    setActionError(null);
+  };
+
+  const handleSyncDrafts = async () => {
+    if (!isAuthenticated || drafts.length === 0) return;
+    setSyncingDrafts(true);
+    setActionError(null);
+    const remaining = [];
+    let syncedCount = 0;
+
+    for (const d of drafts) {
+      try {
+        const fd = new FormData();
+        fd.append('wasteCategory', d.wasteCategory || 'MIXED_MUNICIPAL');
+        fd.append('severity', d.severity || 'MEDIUM');
+        fd.append('description', d.description || '');
+        fd.append('address', d.address || '');
+        fd.append('wardName', d.wardName || 'Lal Chowk');
+        fd.append('coordinates', JSON.stringify(d.coordinates || [74.7973, 34.0837]));
+        await api.post('/reports', fd, { headers: { 'Content-Type': 'multipart/form-data' } });
+        syncedCount += 1;
+      } catch {
+        remaining.push(d);
+      }
+    }
+
+    persistDrafts(remaining);
+    setSyncingDrafts(false);
+    if (syncedCount > 0) {
+      setActionSuccess(`Synced ${syncedCount} saved draft${syncedCount > 1 ? 's' : ''}.`);
+      fetchData();
+      fetchMyReports();
+    }
+    if (remaining.length > 0) {
+      setActionError(`${remaining.length} draft(s) could not sync yet. Please retry once connected.`);
+    }
+  };
 
   const fetchData = async () => {
     setLoading(true);
@@ -136,13 +228,15 @@ export default function Reports() {
     setActionError(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => {
+        const nextCoords = [
+          parseFloat(pos.coords.longitude.toFixed(6)),
+          parseFloat(pos.coords.latitude.toFixed(6)),
+        ];
         setFormData((prev) => ({
           ...prev,
-          coordinates: [
-            parseFloat(pos.coords.longitude.toFixed(6)),
-            parseFloat(pos.coords.latitude.toFixed(6)),
-          ],
+          coordinates: nextCoords,
         }));
+        checkNearbyDuplicates(nextCoords);
         setDetectingGps(false);
       },
       () => {
@@ -194,9 +288,14 @@ export default function Reports() {
         fetchMyReports();
       }
     } catch (err) {
-      setActionError(
-        err.response?.data?.error?.message || 'Could not submit your report. Please try again.'
-      );
+      if (!navigator.onLine || err.code === 'ERR_NETWORK') {
+        handleSaveDraft();
+        setActionError('You appear offline. Your report was saved to your local draft queue for later sync.');
+      } else {
+        setActionError(
+          err.response?.data?.error?.message || 'Could not submit your report. Please try again.'
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -204,6 +303,58 @@ export default function Reports() {
 
   return (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-10 space-y-8">
+      {/* Offline Draft Queue & Duplicate Location Alerts */}
+      {(isOffline || drafts.length > 0) && (
+        <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-sm">
+          <div className="flex items-start gap-2.5 text-amber-800 dark:text-amber-300">
+            <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+            <div>
+              <p className="font-semibold">
+                {isOffline ? 'You are currently offline.' : `${drafts.length} saved report draft${drafts.length > 1 ? 's' : ''} ready to sync.`}
+              </p>
+              <p className="text-xs opacity-90">
+                {isOffline
+                  ? 'Draft reports are saved safely on this device and can be synced once reconnected.'
+                  : 'Sync queued drafts to submit them to municipal authorities.'}
+              </p>
+            </div>
+          </div>
+          {!isOffline && drafts.length > 0 && isAuthenticated && (
+            <div className="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onClick={handleSyncDrafts}
+                disabled={syncingDrafts}
+                className="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+              >
+                {syncingDrafts ? 'Syncing…' : `Sync ${drafts.length} Draft${drafts.length > 1 ? 's' : ''}`}
+              </button>
+              <button
+                type="button"
+                onClick={() => persistDrafts([])}
+                className="px-3 py-2 rounded-xl border border-amber-500/30 text-xs font-semibold text-amber-800 dark:text-amber-300 hover:bg-amber-500/10"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      {nearbyWarning?.hasPossibleDuplicate && subtab === 'REPORT_FORM' && (
+        <div className="p-4 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-start gap-2.5 text-sm text-sky-900 dark:text-sky-200">
+          <MapPin className="w-4 h-4 mt-0.5 flex-shrink-0 text-sky-500" />
+          <div>
+            <p className="font-semibold">
+              Possible duplicate: {nearbyWarning.count} open report{nearbyWarning.count > 1 ? 's' : ''} found within {nearbyWarning.radiusMeters}m
+            </p>
+            <p className="text-xs opacity-90 mt-0.5">
+              Latest: {nearbyWarning.data?.[0]?.wasteCategory?.replace(/_/g, ' ')} ({nearbyWarning.data?.[0]?.severity}) in {nearbyWarning.data?.[0]?.wardName}. You can still submit if this is a separate or worsened incident.
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>

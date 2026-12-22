@@ -11,7 +11,7 @@ import {
   Save, 
   CheckCircle,
   TrendingUp,
-  Sparkles,
+  CheckCircle2,
   History,
   Trophy,
   PieChart as PieIcon,
@@ -169,7 +169,7 @@ export default function Profile() {
                 {credits} <span className="text-sm font-medium text-emerald-200">pts</span>
               </div>
               <div className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/20 backdrop-blur-xs text-xs font-bold text-white">
-                <Sparkles className="w-3 h-3 text-amber-300" />
+                <Award className="w-3 h-3 text-amber-300" />
                 Tier: {user?.tier || 'BRONZE'}
               </div>
             </div>

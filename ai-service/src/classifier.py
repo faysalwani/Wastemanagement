@@ -88,28 +88,28 @@ class WasteClassifier:
         except Exception as e:
             raise ValueError(f"Invalid or corrupted image format: {str(e)}")
 
-        # Forward pass using trained PyTorch model
-        if self.is_trained and self.torch_available and self.model is not None:
-            import torch
-            import torchvision.transforms as transforms
+        # Forward pass using trained PyTorch model (never return fake demo predictions)
+        if not (self.is_trained and self.torch_available and self.model is not None):
+            raise RuntimeError(
+                "Trained waste classification model is unavailable. Ensure PyTorch is installed and models/waste_model.pt is present."
+            )
 
-            # Exact evaluation transforms from train_9class.py
-            preprocess = transforms.Compose([
-                transforms.Resize((224, 224)),
-                transforms.ToTensor(),
-                transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
-            ])
+        import torch
+        import torchvision.transforms as transforms
 
-            input_tensor = preprocess(image).unsqueeze(0).to(self.device)
-            with torch.no_grad():
-                outputs = self.model(input_tensor)
-                probabilities = torch.softmax(outputs, dim=1)[0].cpu().numpy()
+        # Exact evaluation transforms from train_9class.py
+        preprocess = transforms.Compose([
+            transforms.Resize((224, 224)),
+            transforms.ToTensor(),
+            transforms.Normalize(mean=[0.485, 0.456, 0.406], std=[0.229, 0.224, 0.225])
+        ])
 
-            model_status = "Trained MobileNetV3 (Active)"
-        else:
-            # Deterministic color-statistics fallback when weights are absent
-            model_status = "Model not trained / Demo mode"
-            probabilities = self._generate_baseline_probabilities(image)
+        input_tensor = preprocess(image).unsqueeze(0).to(self.device)
+        with torch.no_grad():
+            outputs = self.model(input_tensor)
+            probabilities = torch.softmax(outputs, dim=1)[0].cpu().numpy()
+
+        model_status = "Trained MobileNetV3-Small (Active)"
 
         # Ranked predictions
         ranked_indices = probabilities.argsort()[::-1]
@@ -160,27 +160,6 @@ class WasteClassifier:
             "torchAvailable": self.torch_available,
             "modelSizeBytes": os.path.getsize(self.model_path) if self.is_trained else 0
         }
-
-    def _generate_baseline_probabilities(self, image: Image.Image):
-        """Generates realistic softmax probabilities based on image color statistics for demo fallback."""
-        import numpy as np
-
-        thumb = image.resize((32, 32))
-        stat_array = np.array(thumb, dtype=float)
-        r_mean, g_mean, b_mean = stat_array.mean(axis=(0, 1))
-
-        raw_logits = np.array([2.0, 1.8, 1.5, 1.4, 2.2, 1.0, 1.1, 0.8, 1.2])
-        if g_mean > r_mean + 15 and g_mean > b_mean:
-            raw_logits[4] += 3.5  # Organic
-        elif b_mean > r_mean + 10:
-            raw_logits[0] += 3.0  # Plastic
-        elif r_mean > 160 and g_mean > 140 and b_mean < 120:
-            raw_logits[1] += 3.2  # Paper/Cardboard
-        elif abs(r_mean - g_mean) < 10 and abs(g_mean - b_mean) < 10:
-            raw_logits[3] += 2.8  # Metal
-
-        exp_logits = np.exp(raw_logits - np.max(raw_logits))
-        return exp_logits / exp_logits.sum()
 
 # Module-level singleton instance initialized once at startup
 classifier_instance = WasteClassifier()

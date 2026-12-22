@@ -48,11 +48,45 @@ describe('Academic Benchmark Evaluation Harness (Milestone 15)', () => {
     expect(durationMs).toBeLessThan(150); // Generous buffer for memory DB
   });
 
-  it('BENCHMARK 2: VRP Route Optimization algorithm should demonstrate distance reduction', async () => {
+  it('BENCHMARK 2: VRP Route Optimization computes real baseline vs optimized distance (no hardcoded savings)', async () => {
+    // Insert intentionally unsorted zig-zag urgent bins
+    await SmartBin.insertMany([
+      {
+        binId: 'ZIG_A',
+        name: 'Zig A',
+        wardName: 'Lal Chowk',
+        location: { type: 'Point', coordinates: [74.88, 34.12] },
+        currentFillPercent: 90,
+      },
+      {
+        binId: 'ZIG_B',
+        name: 'Zig B',
+        wardName: 'Rajbagh',
+        location: { type: 'Point', coordinates: [74.74, 34.03] },
+        currentFillPercent: 88,
+      },
+      {
+        binId: 'ZIG_C',
+        name: 'Zig C',
+        wardName: 'Hazratbal',
+        location: { type: 'Point', coordinates: [74.87, 34.11] },
+        currentFillPercent: 85,
+      },
+      {
+        binId: 'ZIG_D',
+        name: 'Zig D',
+        wardName: 'Bemina',
+        location: { type: 'Point', coordinates: [74.75, 34.04] },
+        currentFillPercent: 92,
+      },
+    ]);
+
     const res = await request(app).get('/api/v1/routes/optimize');
     expect(res.statusCode).toBe(200);
-    expect(res.body.summary.distanceReductionPercent).toBeGreaterThanOrEqual(20);
-    expect(res.body.summary.benchmarkTag).toContain('Simulated Path');
+    expect(res.body.summary.isEstimate).toBe(true);
+    expect(res.body.summary.totalDistanceKm).toBeLessThanOrEqual(res.body.summary.baselineDistanceKm);
+    expect(res.body.summary.distanceReductionPercent).toBeGreaterThan(0);
+    expect(res.body.summary.benchmarkTag).toContain('Simulated Path Estimate');
   });
 
   it('BENCHMARK 3: Proximity detection hysteresis logic verification', async () => {

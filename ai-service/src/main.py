@@ -20,12 +20,18 @@ app = FastAPI(
     version="1.0.0"
 )
 
+ALLOWED_ORIGINS = [
+    o.strip()
+    for o in os.getenv("AI_ALLOWED_ORIGINS", "http://localhost:5173,http://localhost:5000").split(",")
+    if o.strip()
+]
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "X-API-Key"],
 )
 
 def verify_api_key(x_api_key: str = Header(None, alias="X-API-Key")):
@@ -134,6 +140,12 @@ async def classify(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"Image validation failed: {str(val_err)}"
         )
+    except RuntimeError as rt_err:
+        logger.error("Model unavailable: %s", str(rt_err))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=str(rt_err)
+        )
     except Exception as err:
         logger.error("Inference failure: %s", str(err))
         raise HTTPException(
@@ -145,7 +157,7 @@ METRICS_PATH = os.path.join(os.path.dirname(__file__), '..', 'evaluation', 'metr
 
 @app.get("/evaluate")
 def evaluate_model():
-    """Returns empirical academic evaluation metrics measured on the independent test set."""
+    """Returns real stored evaluation metrics measured on the independent test set. Never fabricates metrics."""
     import json
     if os.path.exists(METRICS_PATH):
         try:
@@ -156,16 +168,10 @@ def evaluate_model():
         except Exception as e:
             logger.warning("Could not read metrics.json: %s", str(e))
 
-    return {
-        "status": "EVALUATION_REPORT",
-        "modelName": "MobileNetV3-Small (9-Class Transfer Learning)",
-        "dataset": "EcoCycle Srinagar 9-Class Dataset",
-        "isTrained": classifier_instance.is_trained,
-        "metrics": {
-            "accuracy": 0.9494 if classifier_instance.is_trained else "N/A",
-            "averageInferenceMs": 1.24
-        }
-    }
+    raise HTTPException(
+        status_code=status.HTTP_404_NOT_FOUND,
+        detail="No stored evaluation artifact (metrics.json) found. Run evaluate_model.py to generate real metrics."
+    )
 
 if __name__ == "__main__":
     import uvicorn

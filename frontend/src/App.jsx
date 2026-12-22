@@ -6,6 +6,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import ProtectedRoute from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import BrandLogo from './components/BrandLogo';
+import ErrorBoundary from './components/ErrorBoundary';
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -59,7 +60,7 @@ export default function App() {
       <SocketProvider>
         <AuthProvider>
           <Router>
-            <div className="min-h-screen flex flex-col bg-[#F8FAF8] dark:bg-[#070D1B] text-[#26372B] dark:text-[#F8FAFC] transition-colors duration-150 relative">
+            <div className="min-h-screen flex flex-col bg-[var(--cw-bg)] text-[var(--cw-ink)] transition-colors duration-150 relative">
               {/* Ambient Particle & Stars Background Layer */}
               <ParticleBackground />
 
@@ -74,6 +75,7 @@ export default function App() {
               <Navbar />
 
               <main id="main-content" className="flex-1 relative z-10">
+                <ErrorBoundary>
                 <Routes>
                   {/* Public Routes */}
                   <Route path="/" element={<Home />} />
@@ -156,10 +158,11 @@ export default function App() {
                   {/* Fallback 404 Route */}
                   <Route path="*" element={<NotFoundPage />} />
                 </Routes>
+                </ErrorBoundary>
               </main>
 
               {/* Global Footer */}
-              <footer className="bg-white/90 dark:bg-[#070D1B]/90 backdrop-blur-md border-t border-[#DCE6DF] dark:border-[#1E2C48] py-10 mt-16 transition-colors duration-150 relative z-10">
+              <footer className="bg-[var(--cw-surface)] border-t border-[var(--cw-border)] py-10 mt-16 transition-colors duration-150 relative z-10">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
                   <BrandLogo showTagline={true} size="sm" />
 

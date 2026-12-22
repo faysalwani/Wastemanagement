@@ -10,7 +10,7 @@ const DumpingReportSchema = new mongoose.Schema(
     },
     photoUrl: {
       type: String,
-      default: '/uploads/default_dump.jpg',
+      default: null,
     },
     location: {
       type: {
@@ -74,6 +74,22 @@ const DumpingReportSchema = new mongoose.Schema(
     assignedDriverId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
+    },
+    adminNotes: {
+      type: String,
+      trim: true,
+    },
+    verifiedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    slaDueAt: {
+      type: Date,
+      index: true,
+    },
+    escalated: {
+      type: Boolean,
+      default: false,
     },
     verifiedAt: {
       type: Date,

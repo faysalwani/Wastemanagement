@@ -521,7 +521,27 @@ exports.sendStaffOtp = async (req, res, next) => {
       });
     }
 
-    // Role Context Checks (Never trust frontend context without database verification!)
+    // Sync env-driven role (SUPERADMIN_EMAIL / ADMIN_EMAILS) before checking portal access
+    const { resolveEffectiveRole } = require('../config/env');
+    const effectiveRole = resolveEffectiveRole(user.email, user.role);
+    if (effectiveRole !== user.role) {
+      const previousRole = user.role;
+      user.role = effectiveRole;
+      await user.save({ validateBeforeSave: false });
+      try {
+        await AuditLog.create({
+          performedBy: user._id,
+          targetUser: user._id,
+          action: 'ROLE_CHANGE',
+          previousValue: previousRole,
+          newValue: effectiveRole,
+          reason: 'Env-driven role sync on staff OTP request',
+          ipAddress: req.ip || '127.0.0.1',
+        });
+      } catch {}
+    }
+
+    // Role Context Checks (Never trust frontend context without database/env verification!)
     if (expectedPortal === 'ADMIN') {
       if (user.role !== 'ADMIN' && user.role !== 'SUPER_ADMIN') {
         return res.status(403).json({
@@ -626,6 +646,13 @@ exports.verifyStaffOtp = async (req, res, next) => {
         success: false,
         error: { code: 403, message: 'Account has been deactivated.' },
       });
+    }
+
+    // Sync env-driven role on OTP verification too
+    const { resolveEffectiveRole: resolveRoleVerify } = require('../config/env');
+    const syncedRole = resolveRoleVerify(user.email, user.role);
+    if (syncedRole !== user.role) {
+      user.role = syncedRole;
     }
 
     // Role Context Checks

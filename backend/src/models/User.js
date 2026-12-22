@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { getJwtSecret } = require('../config/env');
 
 const UserSchema = new mongoose.Schema(
   {
@@ -157,7 +158,7 @@ UserSchema.methods.generateAuthToken = function () {
       wardName: this.wardName,
       tokenVersion: this.tokenVersion || 0,
     },
-    process.env.JWT_SECRET || 'super_secret_jwt_key_srinagar_smart_waste_2026_msc_ai',
+    getJwtSecret(),
     {
       expiresIn,
     }

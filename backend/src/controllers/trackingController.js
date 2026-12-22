@@ -52,7 +52,9 @@ exports.updateVehicleLocation = async (req, res, next) => {
       coordinates,
     };
     vehicle.status = 'ON_ROUTE';
-    vehicle.lastPing = new Date();
+    vehicle.speedKmh = speedKmph;
+    vehicle.heading = heading;
+    vehicle.lastLocationUpdate = new Date();
     await vehicle.save();
 
     // Log breadcrumb
@@ -73,7 +75,7 @@ exports.updateVehicleLocation = async (req, res, next) => {
       coordinates,
       speedKmph,
       heading,
-      timestamp: vehicle.lastPing,
+      timestamp: vehicle.lastLocationUpdate,
     });
 
     // --- 500m PROXIMITY HYSTERESIS ENGINE ---
@@ -156,7 +158,7 @@ exports.getFleetLocations = async (req, res, next) => {
   try {
     const vehicles = await Vehicle.find({ isActive: true })
       .populate('driverId', 'name phone')
-      .select('vehicleId plateNumber type capacityKg status currentLocation lastPing');
+      .select('vehicleId plateNumber vehicleType capacityKg status currentLocation lastLocationUpdate');
 
     res.status(200).json({
       success: true,

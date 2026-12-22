@@ -14,6 +14,7 @@ import {
   AlertTriangle,
   ShoppingBag,
   Award,
+  Cpu,
 } from 'lucide-react';
 import api from '../services/api';
 import { useSocket } from '../context/SocketContext';
@@ -29,6 +30,8 @@ import ReportsExportTab from '../components/admin/ReportsExportTab';
 import MarketplaceAdminTab from '../components/admin/MarketplaceAdminTab';
 import RecyclersAdminTab from '../components/admin/RecyclersAdminTab';
 import RewardConfigTab from '../components/admin/RewardConfigTab';
+import DumpingReportsTab from '../components/admin/DumpingReportsTab';
+import ModelEvaluationTab from '../components/admin/ModelEvaluationTab';
 
 export default function AdminHub() {
   const { socket } = useSocket() || {};
@@ -101,6 +104,12 @@ export default function AdminHub() {
           badge: pendingRequests.length || null,
           icon: Calendar,
         },
+        {
+          id: 'REPORTS',
+          label: 'Dumping Reports',
+          badge: openReports.length || null,
+          icon: AlertOctagon,
+        },
         { id: 'DISPATCH', label: 'Route Dispatch', icon: Truck },
         { id: 'FLEET', label: 'Drivers & Vehicles', icon: Users },
       ],
@@ -124,6 +133,7 @@ export default function AdminHub() {
       title: 'Insights',
       items: [
         { id: 'ANALYTICS', label: 'Analytics', icon: TrendingUp },
+        { id: 'ML_EVAL', label: 'ML Evaluation', icon: Cpu },
         { id: 'EXPORTS', label: 'Reports Export', icon: FileText },
       ],
     },
@@ -352,11 +362,13 @@ export default function AdminHub() {
           )}
 
           {activeTab === 'REQUESTS' && <CollectionRequestsTab />}
+          {activeTab === 'REPORTS' && <DumpingReportsTab />}
           {activeTab === 'DISPATCH' && <RouteDispatchTab />}
           {activeTab === 'BINS' && <SmartBinsHealthTab />}
           {activeTab === 'ALERTS' && <SmartBinAlertsTab />}
           {activeTab === 'FLEET' && <VehiclesDriversTab />}
           {activeTab === 'ANALYTICS' && <WasteAnalyticsTab />}
+          {activeTab === 'ML_EVAL' && <ModelEvaluationTab />}
           {activeTab === 'MARKETPLACE' && <MarketplaceAdminTab />}
           {activeTab === 'RECYCLERS' && <RecyclersAdminTab />}
           {activeTab === 'REWARDS_CONFIG' && <RewardConfigTab />}

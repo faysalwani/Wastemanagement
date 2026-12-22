@@ -1,7 +1,29 @@
-const { CompostActivity, User, EcoCreditTransaction, Notification } = require('../models');
+const { CompostActivity, User, EcoCreditTransaction, Notification, SystemSetting } = require('../models');
+const { FOOD_FEED_SAFETY_DISCLAIMER } = require('../services/wasteActionEngine');
 
-// Helper: Scientific Composting Recommendation Engine
+const NON_COMPOSTABLE_TYPES = new Set(['MEAT_DAIRY', 'OILS_GREASE', 'PET_WASTE', 'DISEASED_PLANTS', 'TREATED_WOOD', 'PLASTIC', 'METAL', 'GLASS', 'E_WASTE', 'HAZARDOUS']);
+
+// Helper: Practical Household Composting Recommendation Engine
 const generateRecommendation = (wasteType, quantityKg = 1, method = 'HOME_BIN') => {
+  if (NON_COMPOSTABLE_TYPES.has(wasteType)) {
+    return {
+      isSuitable: false,
+      method: 'Not recommended for home composting',
+      preparation: 'Keep this material out of household compost bins to prevent odors, pests, or contamination.',
+      mixRatio: 'N/A — route to dry recycling, special collection, or residual waste.',
+      moistureGuidance: 'N/A',
+      turningGuidance: 'N/A',
+      processTimeline: 'N/A',
+      thingsToAvoid: [
+        'Do not add meat, bones, dairy, oils, pet waste, or chemically treated materials to home compost.',
+        'Do not mix plastics, metal, glass, or e-waste into organic streams.',
+      ],
+      readinessIndicators: 'N/A',
+      troubleshooting: 'Use the colour-coded segregation guide (/bins) or AI Waste Scanner (/scan) to select the proper bin.',
+      safetyDisclaimer: FOOD_FEED_SAFETY_DISCLAIMER,
+    };
+  }
+
   const isLeaves = wasteType === 'LEAVES_CHINAR';
   const isCoffee = wasteType === 'COFFEE_TEA_WASTE';
   const isGarden = wasteType === 'GARDEN_PLANT_WASTE';
@@ -46,6 +68,7 @@ const generateRecommendation = (wasteType, quantityKg = 1, method = 'HOME_BIN') 
       'Compost is mature when it transforms into dark, crumbly humus with a pleasant forest-floor aroma, and the internal core temperature cools to ambient.',
     troubleshooting:
       'Ammonia smell: Add dry leaves/shredded cardboard. Rotten egg / sulfur odor: Turn immediately to aerate. Pile too dry / cold: Sprinkle with tepid water and add vegetable peels.',
+    safetyDisclaimer: FOOD_FEED_SAFETY_DISCLAIMER,
   };
 };
 
@@ -141,21 +164,26 @@ exports.createActivity = async (req, res, next) => {
       recommendation,
     });
 
-    // Award +20 Eco-Credits idempotently
+    // Award Eco-Credits idempotently using dynamic SystemSetting multiplier
     const idempotencyKey = `COMPOSTING_ACTIVITY_${activity._id}_${req.user.id}`;
     const user = await User.findById(req.user.id);
+    const config = await SystemSetting.findOne({ key: 'DEFAULT_REWARD_CONFIG' });
+    const rewardPoints =
+      config && typeof config.compostingPoints === 'number' ? config.compostingPoints : 20;
 
-    if (user) {
+    if (user && recommendation.isSuitable && rewardPoints > 0) {
       const existingTx = await EcoCreditTransaction.findOne({ idempotencyKey });
       if (!existingTx) {
-        user.ecoCredits += 20;
+        user.ecoCredits += rewardPoints;
         user.updateTier();
         await user.save();
 
         await EcoCreditTransaction.create({
           userId: user._id,
           activityType: 'COMPOSTING_ACTIVITY',
-          creditsEarned: 20,
+          creditsEarned: rewardPoints,
+          amount: rewardPoints,
+          referenceType: 'COMPOST',
           referenceId: activity._id.toString(),
           idempotencyKey,
           balanceAfter: user.ecoCredits,
@@ -169,8 +197,8 @@ exports.createActivity = async (req, res, next) => {
           await Notification.create({
             userId: user._id,
             type: 'ECO_CREDIT_REWARD',
-            title: 'Eco-Credits Awarded! 🌱',
-            message: `You earned +20 Eco-Credits for starting a household composting batch. Current balance: ${user.ecoCredits} pts.`,
+            title: 'Eco-Credits Awarded',
+            message: `You earned +${rewardPoints} Eco-Credits for starting a household composting batch. Current balance: ${user.ecoCredits} pts.`,
             data: { activityId: activity._id },
           });
         } catch {}
@@ -179,7 +207,10 @@ exports.createActivity = async (req, res, next) => {
 
     res.status(201).json({
       success: true,
-      message: 'Composting activity logged successfully! +20 Eco-Credits awarded.',
+      message:
+        recommendation.isSuitable && rewardPoints > 0
+          ? `Composting activity logged successfully. +${rewardPoints} Eco-Credits awarded.`
+          : 'Activity logged.',
       data: activity,
     });
   } catch (err) {

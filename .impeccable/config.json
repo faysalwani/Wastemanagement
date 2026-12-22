@@ -1,0 +1,20 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-22T08:01:24.231Z",
+        "reason": "Intentional clean civic-tech UI sans-serif replacing Plus Jakarta Sans"
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "createdAt": "2026-12-22T08:01:24.471Z",
+        "reason": "Web-safe fallback font inside transactional HTML email template"
+      }
+    ]
+  }
+}

@@ -89,8 +89,8 @@ exports.getListings = async (req, res, next) => {
     }
 
     const listings = await ResourceListing.find(query)
-      .populate('ownerId', 'name email phone wardName')
-      .populate('claimedById', 'name email phone')
+      .populate('ownerId', 'name wardName')
+      .populate('claimedById', 'name')
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -109,8 +109,8 @@ exports.getListings = async (req, res, next) => {
 exports.getListingById = async (req, res, next) => {
   try {
     const listing = await ResourceListing.findById(req.params.id)
-      .populate('ownerId', 'name email phone wardName address')
-      .populate('claimedById', 'name email phone');
+      .populate('ownerId', 'name wardName')
+      .populate('claimedById', 'name');
 
     if (!listing) {
       return res.status(404).json({

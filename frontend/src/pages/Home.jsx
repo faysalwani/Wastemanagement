@@ -12,7 +12,6 @@ import {
   Trash2,
   Award,
   ScanLine,
-  Sparkles,
   Compass,
   CheckCircle2,
 } from 'lucide-react';
@@ -100,10 +99,9 @@ export default function Home() {
       {/* Main Hero Header */}
       <section className="space-y-6">
         <div className="space-y-3 text-center sm:text-left">
-          {/* NeuroSleep-style Uppercase Pill Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-bold tracking-wider uppercase bg-emerald-500/10 dark:bg-emerald-950/50 text-[#21834A] dark:text-[#22C55E] border border-emerald-500/30 shadow-[0_0_12px_-2px_rgba(34,197,94,0.3)]">
-            <Sparkles className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Smarter waste &bull; Cleaner communities</span>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold tracking-wide bg-[var(--cw-accent-soft)] text-[var(--cw-accent)] border border-[var(--cw-border-strong)]">
+            <CheckCircle2 className="w-3.5 h-3.5" />
+            <span>Smarter waste · Cleaner communities</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold text-[#26372B] dark:text-[#F8FAFC] tracking-tight leading-tight">
@@ -114,10 +112,10 @@ export default function Home() {
           </p>
         </div>
 
-        {/* PRIMARY HERO CTA: AI SCAN WASTE (NeuroSleep Luminous Dark Card) */}
+        {/* PRIMARY HERO CTA: AI SCAN WASTE */}
         <Link
           to="/scan"
-          className="group relative block w-full rounded-2xl bg-white dark:bg-[#101B30] border border-cyan-500/40 dark:border-cyan-500/50 hover:border-cyan-400 p-6 sm:p-8 shadow-sm dark:shadow-[0_0_30px_-4px_rgba(6,182,212,0.35)] hover:shadow-[0_0_40px_-2px_rgba(6,182,212,0.55)] transition-all duration-300 overflow-hidden hover:-translate-y-0.5"
+          className="group relative block w-full rounded-2xl bg-[var(--cw-surface)] border border-cyan-600/35 dark:border-cyan-400/35 hover:border-cyan-500 p-6 sm:p-8 shadow-sm transition-all duration-200 hover:-translate-y-0.5"
         >
           {/* Subtle scanning light shimmer */}
           <div className="absolute inset-0 bg-gradient-to-r from-transparent via-cyan-500/10 to-transparent -translate-x-full group-hover:animate-shimmer pointer-events-none" />

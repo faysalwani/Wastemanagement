@@ -38,6 +38,7 @@ describe('IoT, GIS Reports, Route Optimization & Proximity Radar (Milestones 9-1
   let driverUser;
   let driverToken;
   let testBin;
+  let testBinToken;
 
   beforeEach(async () => {
     citizenUser = await User.create({
@@ -75,29 +76,57 @@ describe('IoT, GIS Reports, Route Optimization & Proximity Radar (Milestones 9-1
       depthCm: 100,
       currentFillPercent: 20,
     });
-    testBin.generateDeviceToken();
+    testBinToken = testBin.generateDeviceToken();
     await testBin.save();
   });
 
-  // Milestone 9: IoT Telematics Ingestion
-  it('POST /api/v1/iot/telemetry should ingest ultrasonic reading and compute fill %', async () => {
+  // Milestone 9: IoT Telematics Ingestion (Mandatory Device Auth)
+  it('POST /api/v1/iot/telemetry should reject missing X-Device-Token (401)', async () => {
     const res = await request(app)
       .post('/api/v1/iot/telemetry')
+      .send({
+        binId: 'TEST_BIN_01',
+        rawDistanceCm: 15,
+      });
+
+    expect(res.statusCode).toBe(401);
+    expect(res.body.success).toBe(false);
+  });
+
+  it('POST /api/v1/iot/telemetry should reject invalid X-Device-Token (401)', async () => {
+    const res = await request(app)
+      .post('/api/v1/iot/telemetry')
+      .set('X-Device-Token', 'invalid_token_12345')
+      .send({
+        binId: 'TEST_BIN_01',
+        rawDistanceCm: 15,
+      });
+
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('POST /api/v1/iot/telemetry should ingest authenticated ultrasonic + gas reading and compute fill %', async () => {
+    const res = await request(app)
+      .post('/api/v1/iot/telemetry')
+      .set('X-Device-Token', testBinToken)
       .send({
         binId: 'TEST_BIN_01',
         rawDistanceCm: 15, // 100cm depth - 15cm distance = 85% fill -> URGENT
         weightKg: 35.5,
         temperatureC: 22.4,
+        gasPpm: 185,
         batteryPercent: 92,
       });
 
     expect(res.statusCode).toBe(200);
     expect(res.body.success).toBe(true);
     expect(res.body.data.fillPercent).toBe(85);
+    expect(res.body.data.gasPpm).toBe(185);
     expect(res.body.data.status).toBe('URGENT');
 
     const updated = await SmartBin.findOne({ binId: 'TEST_BIN_01' });
     expect(updated.currentFillPercent).toBe(85);
+    expect(updated.currentGasPpm).toBe(185);
     expect(updated.status).toBe('URGENT');
   });
 
@@ -171,7 +200,9 @@ describe('IoT, GIS Reports, Route Optimization & Proximity Radar (Milestones 9-1
     expect(res.body.success).toBe(true);
     expect(res.body.summary.totalStops).toBeGreaterThanOrEqual(1);
     expect(res.body.summary.fuelSavedLiters).toBeDefined();
-    expect(res.body.summary.benchmarkTag).toContain('Simulated Path');
+    expect(res.body.summary.isEstimate).toBe(true);
+    expect(res.body.summary.baselineDistanceKm).toBeDefined();
+    expect(res.body.summary.benchmarkTag).toContain('Simulated Path Estimate');
   });
 
   // Milestone 13: Live Driver Tracking & 500m Proximity Radar
